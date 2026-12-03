@@ -1,0 +1,232 @@
+<section class="backend-detail">
+  <header class="backend-detail__header">
+    <h2 class="backend-detail__title" tabindex="-1" appFocoNoTitulo>Detalhe do backend</h2>
+    <div class="backend-detail__actions">
+      <button mat-button type="button" (click)="voltar.emit()">Voltar</button>
+      <button mat-button type="button" (click)="editar.emit(id())">Editar</button>
+      <button mat-button type="button" [disabled]="exclusao.executando()" (click)="excluir()">
+        {{ exclusao.executando() ? 'Excluindo...' : 'Excluir' }}
+      </button>
+    </div>
+  </header>
+
+  @if (exclusao.erro(); as mensagem) {
+    <p class="backend-detail__erro" role="alert">{{ mensagem }}</p>
+  }
+
+  <app-indicador titulo="Dados" [estado]="dados.estado()" (tentar)="dados.carregar()">
+    @if (dados.valor(); as backend) {
+      <dl class="backend-detail__lista">
+        <dt>Nome</dt>
+        <dd>{{ backend.nome }}</dd>
+        <dt>Número da API</dt>
+        <dd>{{ backend.apiNumero || '—' }}</dd>
+        <dt>Ambiente</dt>
+        <dd>{{ backend.ambiente ?? '—' }}</dd>
+        <dt>Status</dt>
+        <dd>{{ backend.status ?? '—' }}</dd>
+        <dt>Versão</dt>
+        <dd>{{ backend.versao || '—' }}</dd>
+        <dt>Responsável</dt>
+        <dd>{{ backend.responsavel || '—' }}</dd>
+        <dt>ID no GitLab</dt>
+        <dd>{{ backend.gitlabId ?? '—' }}</dd>
+        <dt>URL base</dt>
+        <dd>{{ backend.baseUrl || '—' }}</dd>
+        <dt>URL de health check</dt>
+        <dd>{{ backend.urlHealthCheck || '—' }}</dd>
+        <dt>URL do repositório</dt>
+        <dd>{{ backend.urlRepo || '—' }}</dd>
+        <dt>URL da documentação</dt>
+        <dd>{{ backend.urlDocumentacao || '—' }}</dd>
+        <dt>URL de logs</dt>
+        <dd>{{ backend.urlLogs || '—' }}</dd>
+        <dt>Stack</dt>
+        <dd>{{ backend.stack?.length ? backend.stack?.join(', ') : '—' }}</dd>
+        <dt>Tags técnicas</dt>
+        <dd>{{ backend.techTags?.length ? backend.techTags?.join(', ') : '—' }}</dd>
+        <dt>Descrição</dt>
+        <dd>{{ backend.descricao || '—' }}</dd>
+      </dl>
+      <button mat-button type="button" aria-label="Atualizar dados" (click)="dados.carregar()">
+        Atualizar
+      </button>
+    }
+  </app-indicador>
+
+  <app-indicador titulo="Saúde" [estado]="saude.estado()" (tentar)="saude.carregar()">
+    @if (saude.valor(); as s) {
+      <dl class="backend-detail__lista">
+        <dt>Último status</dt>
+        <dd>{{ s.ultimoStatus ?? '—' }}</dd>
+        <dt>Última verificação</dt>
+        <dd>{{ s.dataUltimaVerificacao || '—' }}</dd>
+        <dt>Detalhes do erro</dt>
+        <dd>{{ s.detalhesErro || '—' }}</dd>
+      </dl>
+      <!-- Sempre na tela (mesmo vazio), para o leitor de tela anunciar quando o texto chegar. -->
+      <p class="backend-detail__resultado" role="status">
+        @if (verificacao.resultado(); as r) {
+          Verificação concluída: {{ r.ultimoStatus ?? '—' }}.
+        }
+      </p>
+      @if (verificacao.erro(); as mensagem) {
+        <p class="backend-detail__erro" role="alert">{{ mensagem }}</p>
+      }
+      <button mat-button type="button" aria-label="Atualizar saúde" (click)="saude.carregar()">
+        Atualizar
+      </button>
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="verificacao.executando()"
+        (click)="verificar()"
+      >
+        {{ verificacao.executando() ? 'Verificando...' : 'Verificar agora' }}
+      </button>
+    }
+  </app-indicador>
+
+  <app-indicador titulo="Versão" [estado]="versao.estado()" (tentar)="versao.carregar()">
+    @if (versao.valor() !== null) {
+      <p class="backend-detail__texto">Versão no GitLab: {{ versao.valor() || '—' }}</p>
+      <p class="backend-detail__resultado" role="status">
+        @if (validacao.resultado(); as r) {
+          @if (r.versoesConcordam) {
+            As versões concordam: entidade {{ r.versaoEntidade ?? '—' }}, GitLab
+            {{ r.versaoGitlab ?? '—' }}.
+          } @else {
+            As versões divergem: entidade {{ r.versaoEntidade ?? '—' }}, GitLab
+            {{ r.versaoGitlab ?? '—' }}.
+          }
+        }
+      </p>
+      @if (validacao.erro(); as mensagem) {
+        <p class="backend-detail__erro" role="alert">{{ mensagem }}</p>
+      }
+      <button mat-button type="button" aria-label="Atualizar versão" (click)="versao.carregar()">
+        Atualizar
+      </button>
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="validacao.executando()"
+        (click)="validarVersao()"
+      >
+        {{ validacao.executando() ? 'Validando...' : 'Validar versão' }}
+      </button>
+    }
+  </app-indicador>
+
+  <app-indicador titulo="Banco de dados" [estado]="banco.estado()" (tentar)="banco.carregar()">
+    @if (banco.valor(); as b) {
+      <dl class="backend-detail__lista">
+        <dt>Status</dt>
+        <dd>{{ b.status ?? '—' }}</dd>
+        <dt>Detalhes</dt>
+        <dd>{{ b.detalhes || '—' }}</dd>
+        <dt>URL consultada</dt>
+        <dd>{{ b.urlConsultada || '—' }}</dd>
+        <dt>Consultado em</dt>
+        <dd>{{ b.dataConsulta || '—' }}</dd>
+      </dl>
+      <button mat-button type="button" aria-label="Atualizar banco" (click)="banco.carregar()">
+        Atualizar
+      </button>
+    }
+  </app-indicador>
+
+  <app-indicador titulo="Contagem de APIs" [estado]="apis.estado()" (tentar)="apis.carregar()">
+    @if (apis.valor(); as c) {
+      <dl class="backend-detail__lista">
+        <dt>Endpoints</dt>
+        <dd>{{ c.totalEndpoints ?? '—' }}</dd>
+        <dt>Operações</dt>
+        <dd>{{ c.totalOperacoes ?? '—' }}</dd>
+        <dt>URL consultada</dt>
+        <dd>{{ c.urlConsultada || '—' }}</dd>
+        <dt>Fonte</dt>
+        <dd>{{ c.fonte || '—' }}</dd>
+      </dl>
+      <button
+        mat-button
+        type="button"
+        aria-label="Atualizar contagem de APIs"
+        (click)="apis.carregar()"
+      >
+        Atualizar
+      </button>
+    }
+  </app-indicador>
+
+  <app-indicador titulo="Pipeline" [estado]="pipeline.estado()" (tentar)="pipeline.carregar()">
+    @if (pipeline.valor(); as p) {
+      <dl class="backend-detail__lista">
+        <dt>Pipeline</dt>
+        <dd>#{{ p.id }}</dd>
+        <dt>Status</dt>
+        <dd>{{ p.status ?? '—' }}</dd>
+        <dt>Ref</dt>
+        <dd>{{ p.ref ?? '—' }}</dd>
+        <dt>Atualizado em</dt>
+        <dd>{{ p.updatedAt ?? '—' }}</dd>
+      </dl>
+    } @else {
+      <p class="backend-detail__texto">Este backend ainda não tem pipeline.</p>
+    }
+    <!-- Cada consulta pode avançar o pipeline no servidor (created, running, success). -->
+    <button
+      mat-button
+      type="button"
+      aria-label="Atualizar status do pipeline"
+      (click)="pipeline.carregar()"
+    >
+      Atualizar status
+    </button>
+  </app-indicador>
+
+  <!-- Fora do indicador de propósito: quando o backend ainda não tem pipeline (ou a consulta
+       falha), é justamente este botão que o usuário precisa. -->
+  <section class="backend-detail__executar">
+    <h3 class="backend-detail__subtitulo">Executar pipeline</h3>
+    <div class="backend-detail__linha">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Ref (branch ou tag)</mat-label>
+        <input matInput [formControl]="ref" />
+      </mat-form-field>
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="execucao.executando()"
+        (click)="executarPipeline()"
+      >
+        {{ execucao.executando() ? 'Executando...' : 'Executar pipeline' }}
+      </button>
+    </div>
+    <p class="backend-detail__resultado" role="status">
+      @if (execucao.resultado(); as r) {
+        Pipeline {{ r.id }} criado na ref {{ r.ref ?? '—' }} (status: {{ r.status ?? '—' }}).
+      }
+    </p>
+    @if (execucao.erro(); as mensagem) {
+      <p class="backend-detail__erro" role="alert">{{ mensagem }}</p>
+    }
+  </section>
+
+  <section class="backend-detail__auditoria">
+    <h3 class="backend-detail__subtitulo">Auditoria</h3>
+    <!-- O histórico só é baixado e buscado depois do clique (@defer on interaction):
+         o botão do @placeholder é o gatilho. -->
+    @defer (on interaction) {
+      <app-auditoria-historico entidade="backend" [id]="id()" />
+    } @placeholder {
+      <button mat-button type="button">Ver histórico</button>
+    } @loading {
+      <p class="backend-detail__texto" role="status">Carregando histórico…</p>
+    } @error {
+      <p class="backend-detail__erro" role="alert">
+        Não foi possível carregar o histórico. Recarregue a página e tente de novo.
+      </p>
+    }
+  </section>
+</section>

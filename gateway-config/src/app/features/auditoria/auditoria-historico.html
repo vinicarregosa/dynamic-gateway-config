@@ -1,0 +1,47 @@
+@switch (historico.estado()) {
+  @case ('carregando') {
+    <p class="auditoria__mensagem" role="status">Carregando histórico…</p>
+  }
+  @case ('erro') {
+    <p class="auditoria__mensagem auditoria__mensagem--erro" role="alert">
+      Erro: não foi possível carregar o histórico.
+    </p>
+    <button mat-button type="button" (click)="historico.carregar()">Tentar de novo</button>
+  }
+  @case ('pronto') {
+    @if (historico.valor(); as itens) {
+      @if (itens.length === 0) {
+        <p class="auditoria__mensagem">Nenhum registro no histórico.</p>
+      } @else {
+        <table class="auditoria__tabela">
+          <thead>
+            <tr>
+              <th scope="col">Data</th>
+              <th scope="col">Ação</th>
+              <th scope="col">Usuário</th>
+              <th scope="col">Detalhes</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of itens; track $index) {
+              <tr>
+                <td>{{ item.dataHora ?? '—' }}</td>
+                <td>{{ item.acao ?? '—' }}</td>
+                <td>{{ item.usuario ?? '—' }}</td>
+                <td>{{ item.detalhes ?? '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      <button
+        mat-button
+        type="button"
+        aria-label="Atualizar histórico"
+        (click)="historico.carregar()"
+      >
+        Atualizar
+      </button>
+    }
+  }
+}

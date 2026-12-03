@@ -1,0 +1,96 @@
+<section class="backend-list">
+  <header class="backend-list__header">
+    <h2 class="backend-list__title" tabindex="-1" appFocoNoTitulo>Backends</h2>
+    <button mat-flat-button type="button" (click)="novo.emit()">Novo backend</button>
+  </header>
+
+  @if (exclusao.erro(); as mensagem) {
+    <p class="backend-list__message backend-list__message--error" role="alert">{{ mensagem }}</p>
+  }
+
+  @switch (estado()) {
+    @case ('carregando') {
+      <mat-progress-bar mode="indeterminate" aria-label="Carregando backends" />
+    }
+    @case ('erro') {
+      <p class="backend-list__message backend-list__message--error" role="alert">
+        Não foi possível carregar os backends.
+      </p>
+      <button mat-button type="button" (click)="tentarDeNovo()">Tentar de novo</button>
+    }
+    @case ('pronto') {
+      @if (pagina(); as p) {
+        @if (p.empty) {
+          <p class="backend-list__message">Nenhum backend encontrado.</p>
+        } @else {
+          <table class="backend-list__table">
+            <thead>
+              <tr>
+                <th scope="col">Nome</th>
+                <th scope="col">API</th>
+                <th scope="col">Ambiente</th>
+                <th scope="col">Status</th>
+                <th scope="col">Versão</th>
+                <th scope="col">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (backend of p.content; track backend.id) {
+                <tr>
+                  <td>{{ backend.nome }}</td>
+                  <td>{{ backend.apiNumero ?? '—' }}</td>
+                  <td>{{ backend.ambiente ?? '—' }}</td>
+                  <td>{{ backend.status ?? '—' }}</td>
+                  <td>{{ backend.versao ?? '—' }}</td>
+                  <td class="backend-list__actions">
+                    <button
+                      mat-button
+                      type="button"
+                      [attr.aria-label]="'Detalhes de ' + backend.nome"
+                      (click)="detalhes.emit(backend.id)"
+                    >
+                      Detalhes
+                    </button>
+                    <button
+                      mat-button
+                      type="button"
+                      [attr.aria-label]="'Editar ' + backend.nome"
+                      [disabled]="exclusao.executando()"
+                      (click)="editar.emit(backend.id)"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      mat-button
+                      type="button"
+                      [attr.aria-label]="'Excluir ' + backend.nome"
+                      [disabled]="exclusao.executando()"
+                      (click)="excluir(backend)"
+                    >
+                      Excluir
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+
+          <nav class="backend-list__pager" aria-label="Paginação de backends">
+            <button
+              mat-button
+              type="button"
+              [disabled]="p.first"
+              (click)="irParaPagina(page() - 1)"
+            >
+              Anterior
+            </button>
+            <span>Página {{ p.number + 1 }} de {{ p.totalPages }}</span>
+            <button mat-button type="button" [disabled]="p.last" (click)="irParaPagina(page() + 1)">
+              Próxima
+            </button>
+          </nav>
+        }
+      }
+    }
+  }
+</section>

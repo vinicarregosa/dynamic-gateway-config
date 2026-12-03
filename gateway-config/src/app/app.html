@@ -1,0 +1,117 @@
+<header class="app__header">
+  <h1 class="app__title">API Center</h1>
+  <nav class="app__menu" aria-label="Principal">
+    <button
+      type="button"
+      class="app__menu-item"
+      [class.app__menu-item--ativo]="secao() === 'gateways'"
+      [attr.aria-current]="secao() === 'gateways' ? 'page' : null"
+      (click)="irParaGateways()"
+    >
+      Gateways
+    </button>
+    <button
+      type="button"
+      class="app__menu-item"
+      [class.app__menu-item--ativo]="secao() === 'backends'"
+      [attr.aria-current]="secao() === 'backends' ? 'page' : null"
+      (click)="irParaBackends()"
+    >
+      Backends
+    </button>
+  </nav>
+</header>
+
+<main class="app__content">
+  @switch (tela().nome) {
+    @case ('gateways') {
+      <app-gateway-list
+        (novo)="abrirFormulario()"
+        (detalhes)="abrirDetalheDoGateway($event)"
+        (editar)="abrirFormulario($event)"
+      />
+    }
+    @case ('backends') {
+      <app-backend-list
+        (novo)="abrirFormularioDeBackend()"
+        (detalhes)="abrirDetalheDoBackend($event)"
+        (editar)="abrirFormularioDeBackend($event)"
+      />
+    }
+    @case ('gateway-detalhe') {
+      <!-- O @for com uma lista de um item só recria a tela quando o id muda (hash editado à mão
+           de #/gateways/2 para #/gateways/3): o detalhe só busca os dados uma vez, ao nascer. -->
+      @for (id of idsDoDetalhe(); track id) {
+        <!-- @defer: o detalhe (e o Material dos botões) vai para um arquivo separado do main.js,
+             baixado só quando esta tela abre. -->
+        @defer (on immediate) {
+          <app-gateway-detail [id]="id" (voltar)="irParaGateways()" />
+        } @placeholder {
+          <p class="app__message" role="status">Carregando detalhes…</p>
+        } @loading {
+          <p class="app__message" role="status">Carregando detalhes…</p>
+        } @error {
+          <p class="app__message app__message--error" role="alert">
+            Não foi possível carregar os detalhes. Recarregue a página e tente de novo.
+          </p>
+        }
+      }
+    }
+    @case ('backend-detalhe') {
+      <!-- Mesmo @for do detalhe do gateway: recria a tela quando o id do hash muda. -->
+      @for (id of idsDoDetalhe(); track id) {
+        @defer (on immediate) {
+          <app-backend-detail
+            [id]="id"
+            (voltar)="irParaBackends()"
+            (editar)="abrirFormularioDeBackend($event)"
+          />
+        } @placeholder {
+          <p class="app__message" role="status">Carregando detalhes…</p>
+        } @loading {
+          <p class="app__message" role="status">Carregando detalhes…</p>
+        } @error {
+          <p class="app__message app__message--error" role="alert">
+            Não foi possível carregar os detalhes. Recarregue a página e tente de novo.
+          </p>
+        }
+      }
+    }
+    @case ('form') {
+      <!-- O @for com uma lista de um item só recria o formulário quando o id muda (hash editado
+           à mão de #/gateways/2/editar para #/gateways/3/editar): o formulário só carrega o
+           gateway uma vez, no ngOnInit. -->
+      @for (id of [idDaTela() ?? null]; track id) {
+        <!-- @defer: o formulário (e o Material dos campos) vai para um arquivo separado do main.js,
+             baixado só quando esta tela abre. -->
+        @defer (on immediate) {
+          <app-gateway-form [id]="id" (voltar)="irParaGateways()" />
+        } @placeholder {
+          <p class="app__message" role="status">Carregando formulário…</p>
+        } @loading {
+          <p class="app__message" role="status">Carregando formulário…</p>
+        } @error {
+          <p class="app__message app__message--error" role="alert">
+            Não foi possível carregar o formulário. Recarregue a página e tente de novo.
+          </p>
+        }
+      }
+    }
+    @case ('backend-form') {
+      <!-- Mesmo @for do formulário de gateway: recria o formulário quando o id do hash muda. -->
+      @for (id of [idDaTela() ?? null]; track id) {
+        @defer (on immediate) {
+          <app-backend-form [id]="id" (voltar)="irParaBackends()" />
+        } @placeholder {
+          <p class="app__message" role="status">Carregando formulário…</p>
+        } @loading {
+          <p class="app__message" role="status">Carregando formulário…</p>
+        } @error {
+          <p class="app__message app__message--error" role="alert">
+            Não foi possível carregar o formulário. Recarregue a página e tente de novo.
+          </p>
+        }
+      }
+    }
+  }
+</main>

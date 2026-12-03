@@ -1,0 +1,142 @@
+<section class="backend-form">
+  <h2 class="backend-form__title" tabindex="-1" appFocoNoTitulo>
+    {{ modoEdicao() ? 'Editar backend' : 'Novo backend' }}
+  </h2>
+
+  @switch (estado()) {
+    @case ('carregando') {
+      <mat-progress-bar mode="indeterminate" aria-label="Carregando backend" />
+    }
+    @case ('erro') {
+      <p class="backend-form__message backend-form__message--error" role="alert">
+        Não foi possível carregar o backend.
+      </p>
+      <div class="backend-form__actions">
+        <button mat-button type="button" (click)="cancelar()">Voltar</button>
+        <button mat-button type="button" (click)="carregarBackend()">Tentar de novo</button>
+      </div>
+    }
+    @case ('pronto') {
+      <form class="backend-form__form" [formGroup]="form">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Nome</mat-label>
+          <input matInput formControlName="nome" required />
+          <mat-error>{{ mensagemDe('nome') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Número da API</mat-label>
+          <input matInput formControlName="apiNumero" />
+          <mat-error>{{ mensagemDe('apiNumero') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Versão</mat-label>
+          <input matInput formControlName="versao" />
+          <mat-error>{{ mensagemDe('versao') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>ID no GitLab</mat-label>
+          <input matInput type="number" formControlName="gitlabId" />
+          <mat-error>{{ mensagemDe('gitlabId') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Status</mat-label>
+          <mat-select formControlName="status">
+            @for (opcao of status; track opcao) {
+              <mat-option [value]="opcao">{{ opcao }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Ambiente</mat-label>
+          <mat-select formControlName="ambiente">
+            @for (opcao of ambientes; track opcao) {
+              <mat-option [value]="opcao">{{ opcao }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Responsável</mat-label>
+          <input matInput formControlName="responsavel" />
+          <mat-error>{{ mensagemDe('responsavel') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field class="backend-form__wide" appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Descrição</mat-label>
+          <input matInput formControlName="descricao" />
+          <mat-error>{{ mensagemDe('descricao') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>URL base</mat-label>
+          <input matInput type="url" formControlName="baseUrl" />
+          <mat-error>{{ mensagemDe('baseUrl') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>URL de health check</mat-label>
+          <input matInput type="url" formControlName="urlHealthCheck" />
+          <mat-error>{{ mensagemDe('urlHealthCheck') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>URL do repositório</mat-label>
+          <input matInput type="url" formControlName="urlRepo" />
+          <mat-error>{{ mensagemDe('urlRepo') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>URL da documentação</mat-label>
+          <input matInput type="url" formControlName="urlDocumentacao" />
+          <mat-error>{{ mensagemDe('urlDocumentacao') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>URL de logs</mat-label>
+          <input matInput type="url" formControlName="urlLogs" />
+          <mat-error>{{ mensagemDe('urlLogs') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Stack (separada por vírgula)</mat-label>
+          <input matInput formControlName="stack" />
+          <mat-error>{{ mensagemDe('stack') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Tags técnicas (separadas por vírgula)</mat-label>
+          <input matInput formControlName="techTags" />
+          <mat-error>{{ mensagemDe('techTags') }}</mat-error>
+        </mat-form-field>
+      </form>
+
+      @if (erro(); as erroAtual) {
+        <div class="backend-form__message backend-form__message--error" role="alert">
+          <p class="backend-form__error-text">{{ erroAtual.mensagem }}</p>
+          @if (erroAtual.campos.length > 0) {
+            <ul class="backend-form__error-list">
+              @for (campo of erroAtual.campos; track $index) {
+                <li>
+                  <strong>{{ campo.campo }}</strong
+                  >: {{ campo.mensagem }}
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+
+      <div class="backend-form__actions">
+        <button mat-button type="button" (click)="cancelar()">Cancelar</button>
+        <button mat-flat-button type="button" [disabled]="enviando()" (click)="salvar()">
+          {{ enviando() ? 'Salvando...' : 'Salvar' }}
+        </button>
+      </div>
+    }
+  }
+</section>

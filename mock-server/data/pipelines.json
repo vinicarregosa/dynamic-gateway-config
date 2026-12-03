@@ -1,0 +1,67 @@
+[
+  {
+    "id": 1,
+    "iid": 1,
+    "projectId": 101,
+    "status": "success",
+    "source": "api",
+    "ref": "main",
+    "sha": "0000000000000000000000000000000000000001",
+    "name": "Deploy Gateway Pagamentos",
+    "webUrl": "https://gitlab.exemplo.local/projeto/101/-/pipelines/1",
+    "createdAt": "2026-10-17T09:00:00Z",
+    "updatedAt": "2026-10-17T09:05:00Z"
+  },
+  {
+    "id": 2,
+    "iid": 2,
+    "projectId": 101,
+    "status": "running",
+    "source": "api",
+    "ref": "main",
+    "sha": "0000000000000000000000000000000000000002",
+    "name": "Deploy Gateway Pagamentos",
+    "webUrl": "https://gitlab.exemplo.local/projeto/101/-/pipelines/2",
+    "createdAt": "2026-10-17T11:00:00Z",
+    "updatedAt": "2026-10-17T11:01:00Z"
+  },
+  {
+    "id": 3,
+    "iid": 1,
+    "projectId": 102,
+    "status": "success",
+    "source": "api",
+    "ref": "main",
+    "sha": "0000000000000000000000000000000000000003",
+    "name": "Deploy Gateway Cadastro",
+    "webUrl": "https://gitlab.exemplo.local/projeto/102/-/pipelines/3",
+    "createdAt": "2026-10-17T09:30:00Z",
+    "updatedAt": "2026-10-17T09:34:00Z"
+  },
+  {
+    "id": 4,
+    "iid": 1,
+    "projectId": 201,
+    "status": "success",
+    "source": "api",
+    "ref": "main",
+    "sha": "0000000000000000000000000000000000000004",
+    "name": "Deploy Backend Pagamentos",
+    "webUrl": "https://gitlab.exemplo.local/projeto/201/-/pipelines/4",
+    "createdAt": "2026-10-17T10:00:00Z",
+    "updatedAt": "2026-10-17T10:04:00Z"
+  },
+  {
+    "id": 5,
+    "iid": 1,
+    "projectId": 203,
+    "status": "failed",
+    "source": "api",
+    "ref": "main",
+    "sha": "0000000000000000000000000000000000000005",
+    "name": "Deploy Backend Clientes",
+    "webUrl": "https://gitlab.exemplo.local/projeto/203/-/pipelines/5",
+    "createdAt": "2026-10-17T09:30:00Z",
+    "updatedAt": "2026-10-17T09:33:00Z"
+  }
+]

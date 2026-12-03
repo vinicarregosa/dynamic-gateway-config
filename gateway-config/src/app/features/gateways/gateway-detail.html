@@ -1,0 +1,188 @@
+<section class="gateway-detail">
+  <header class="gateway-detail__header">
+    <h2 class="gateway-detail__title" tabindex="-1" appFocoNoTitulo>Detalhe do gateway</h2>
+    <button mat-button type="button" (click)="voltar.emit()">Voltar</button>
+  </header>
+
+  <app-indicador titulo="Dados" [estado]="dados.estado()" (tentar)="dados.carregar()">
+    @if (dados.valor(); as gateway) {
+      <dl class="gateway-detail__lista">
+        <dt>Nome</dt>
+        <dd>{{ gateway.nome }}</dd>
+        <dt>Situação</dt>
+        <dd>{{ gateway.ativo ? 'Ativo' : 'Inativo' }}</dd>
+        <dt>Provedor</dt>
+        <dd>{{ gateway.plugin ?? '—' }}</dd>
+        <dt>Context path</dt>
+        <dd>{{ gateway.contextPath ?? '—' }}</dd>
+        <dt>Host:porta</dt>
+        <dd>{{ endereco(gateway) }}</dd>
+        <dt>Endereço IP</dt>
+        <dd>{{ gateway.enderecoIp ?? '—' }}</dd>
+        <dt>ID no GitLab</dt>
+        <dd>{{ gateway.gitlabId ?? '—' }}</dd>
+        <dt>Rate limit</dt>
+        <dd>{{ gateway.rateLimit ?? '—' }}</dd>
+        <dt>Tags</dt>
+        <dd>{{ gateway.tags?.length ? gateway.tags?.join(', ') : '—' }}</dd>
+        <dt>Descrição</dt>
+        <dd>{{ gateway.descricao || '—' }}</dd>
+      </dl>
+      <button mat-button type="button" aria-label="Atualizar dados" (click)="dados.carregar()">
+        Atualizar
+      </button>
+    }
+  </app-indicador>
+
+  <app-indicador
+    titulo="Status dos backends"
+    [estado]="status.estado()"
+    (tentar)="status.carregar()"
+  >
+    @if (status.valor(); as s) {
+      <p class="gateway-detail__texto">
+        Status agregado: <strong>{{ s.statusAgregado ?? '—' }}</strong>
+      </p>
+      <p class="gateway-detail__texto">
+        {{ s.totalBackends ?? 0 }} backends: {{ s.totalUp ?? 0 }} UP, {{ s.totalDown ?? 0 }} DOWN,
+        {{ s.totalUnknown ?? 0 }} UNKNOWN
+        @if (emOutroEstado(s) > 0) {
+          e {{ emOutroEstado(s) }} em outro estado (por exemplo, DEGRADED)
+        }
+      </p>
+      @if (s.backends?.length) {
+        <table class="gateway-detail__tabela">
+          <thead>
+            <tr>
+              <th scope="col">Backend</th>
+              <th scope="col">Status</th>
+              <th scope="col">Última verificação</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (backend of s.backends; track backend.backendId) {
+              <tr>
+                <td>
+                  <a [href]="enderecoDoBackend(backend.backendId)">{{
+                    backend.nome ?? 'Backend ' + backend.backendId
+                  }}</a>
+                </td>
+                <td>{{ backend.ultimoStatus ?? '—' }}</td>
+                <td>{{ backend.dataUltimaVerificacao || '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="gateway-detail__texto">Nenhum backend vinculado.</p>
+      }
+      <button mat-button type="button" aria-label="Atualizar status" (click)="status.carregar()">
+        Atualizar
+      </button>
+    }
+  </app-indicador>
+
+  <app-indicador titulo="Versão" [estado]="versao.estado()" (tentar)="versao.carregar()">
+    @if (versao.valor(); as v) {
+      <p class="gateway-detail__texto">Versão no GitLab: {{ v.versaoGitlab ?? '—' }}</p>
+      <button mat-button type="button" aria-label="Atualizar versão" (click)="versao.carregar()">
+        Atualizar
+      </button>
+    }
+  </app-indicador>
+
+  <app-indicador
+    titulo="Contagem de endpoints"
+    [estado]="contagem.estado()"
+    (tentar)="contagem.carregar()"
+  >
+    @if (contagem.valor(); as c) {
+      <p class="gateway-detail__texto">
+        Backends vinculados: {{ c.totalBackends ?? '—' }} (fonte: {{ c.fonte ?? '—' }})
+      </p>
+      <button
+        mat-button
+        type="button"
+        aria-label="Atualizar contagem de endpoints"
+        (click)="contagem.carregar()"
+      >
+        Atualizar
+      </button>
+    }
+  </app-indicador>
+
+  <app-indicador titulo="Pipelines" [estado]="pipelines.estado()" (tentar)="pipelines.carregar()">
+    @if (pipelines.valor(); as lista) {
+      @if (lista.length === 0) {
+        <p class="gateway-detail__texto">Nenhum pipeline para este gateway.</p>
+      } @else {
+        <table class="gateway-detail__tabela">
+          <thead>
+            <tr>
+              <th scope="col">Pipeline</th>
+              <th scope="col">Status</th>
+              <th scope="col">Ref</th>
+              <th scope="col">Atualizado em</th>
+              <th scope="col">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (pipeline of lista; track pipeline.id) {
+              <tr>
+                <td>#{{ pipeline.id }}</td>
+                <td>{{ pipeline.status ?? '—' }}</td>
+                <td>{{ pipeline.ref ?? '—' }}</td>
+                <td>{{ pipeline.updatedAt ?? '—' }}</td>
+                <td>
+                  <button
+                    mat-button
+                    type="button"
+                    [attr.aria-label]="'Consultar status do pipeline ' + pipeline.id"
+                    [disabled]="consulta.executando()"
+                    (click)="consultarPipeline(pipeline)"
+                  >
+                    Consultar status
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      <!-- Sempre na tela (mesmo vazio), para o leitor de tela anunciar quando o texto chegar. -->
+      <p class="gateway-detail__resultado" role="status">
+        @if (consulta.resultado(); as p) {
+          Pipeline {{ p.id }}: status {{ p.status ?? '—' }}.
+        }
+      </p>
+      @if (consulta.erro(); as mensagem) {
+        <p class="gateway-detail__erro" role="alert">{{ mensagem }}</p>
+      }
+      <button
+        mat-button
+        type="button"
+        aria-label="Atualizar pipelines"
+        (click)="pipelines.carregar()"
+      >
+        Atualizar
+      </button>
+    }
+  </app-indicador>
+
+  <section class="gateway-detail__auditoria">
+    <h3 class="gateway-detail__subtitulo">Auditoria</h3>
+    <!-- O histórico só é baixado e buscado depois do clique (@defer on interaction):
+         o botão do @placeholder é o gatilho. -->
+    @defer (on interaction) {
+      <app-auditoria-historico entidade="gateway" [id]="id()" />
+    } @placeholder {
+      <button mat-button type="button">Ver histórico</button>
+    } @loading {
+      <p class="gateway-detail__texto" role="status">Carregando histórico…</p>
+    } @error {
+      <p class="gateway-detail__erro" role="alert">
+        Não foi possível carregar o histórico. Recarregue a página e tente de novo.
+      </p>
+    }
+  </section>
+</section>

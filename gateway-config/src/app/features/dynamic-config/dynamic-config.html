@@ -1,0 +1,95 @@
+<section class="dynamic-config">
+  <header class="dynamic-config__header">
+    <h3 class="dynamic-config__title">Configuração</h3>
+    <p class="dynamic-config__subtitle">Escolha um provedor para ver os campos de configuração.</p>
+  </header>
+
+  <div class="dynamic-config__layout">
+    <section class="dynamic-config__panel">
+      <h3 class="dynamic-config__panel-title">Provedores disponíveis</h3>
+
+      @switch (pluginStatus()) {
+        @case ('carregando') {
+          <mat-progress-bar mode="indeterminate" aria-label="Carregando provedores" />
+        }
+        @case ('erro') {
+          <p class="dynamic-config__message dynamic-config__message--error" role="alert">
+            Não foi possível carregar os provedores.
+          </p>
+        }
+        @case ('pronto') {
+          <mat-action-list class="dynamic-config__list">
+            @for (plugin of plugins(); track plugin.id) {
+              <button
+                mat-list-item
+                class="dynamic-config__plugin"
+                [class.dynamic-config__plugin--selected]="plugin.id === selectedPlugin()?.id"
+                [attr.aria-pressed]="plugin.id === selectedPlugin()?.id"
+                [disabled]="bloqueado()"
+                (click)="selectPlugin(plugin)"
+              >
+                {{ plugin.name }}
+              </button>
+            } @empty {
+              <p class="dynamic-config__message">Nenhum provedor disponível.</p>
+            }
+          </mat-action-list>
+        }
+      }
+    </section>
+
+    @if (plugins().length > 0) {
+      <section class="dynamic-config__panel">
+        @if (selectedPlugin(); as plugin) {
+          <h3 class="dynamic-config__panel-title">Configuração: {{ plugin.name }}</h3>
+
+          @switch (attributeStatus()) {
+            @case ('carregando') {
+              <mat-progress-bar mode="indeterminate" aria-label="Carregando atributos" />
+            }
+            @case ('erro') {
+              <p class="dynamic-config__message dynamic-config__message--error" role="alert">
+                Não foi possível carregar os atributos.
+                @if (!bloqueado()) {
+                  Clique no provedor para tentar de novo.
+                }
+              </p>
+            }
+            @case ('pronto') {
+              <form class="dynamic-config__form" [formGroup]="form()">
+                @for (attribute of attributes(); track attribute.name) {
+                  @switch (attribute.type) {
+                    @case ('url') {
+                      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>{{ attribute.name }}</mat-label>
+                        <input matInput type="url" [formControlName]="attribute.name" />
+                      </mat-form-field>
+                    }
+                    @case ('select') {
+                      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>{{ attribute.name }}</mat-label>
+                        <mat-select [formControlName]="attribute.name">
+                          @for (value of attribute.values; track value) {
+                            <mat-option [value]="value">{{ value }}</mat-option>
+                          }
+                        </mat-select>
+                      </mat-form-field>
+                    }
+                    @default {
+                      <p class="dynamic-config__message dynamic-config__message--warning" role="alert">
+                        O campo "{{ attribute.name }}" usa o tipo "{{ attribute.type }}", ainda não
+                        suportado.
+                      </p>
+                    }
+                  }
+                }
+              </form>
+            }
+          }
+        } @else {
+          <p class="dynamic-config__empty">Selecione um provedor para configurar.</p>
+        }
+      </section>
+    }
+  </div>
+</section>

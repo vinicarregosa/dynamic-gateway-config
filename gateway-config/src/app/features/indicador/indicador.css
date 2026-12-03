@@ -1,0 +1,23 @@
+.indicador {
+  padding: 16px 0;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.indicador__titulo {
+  margin: 0 0 8px;
+  font: var(--mat-sys-title-small);
+  color: var(--mat-sys-on-surface);
+}
+
+.indicador__mensagem {
+  margin: 0 0 8px;
+  padding: 12px;
+  border-radius: 8px;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.indicador__mensagem--erro {
+  background-color: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}

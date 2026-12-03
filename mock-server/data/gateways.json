@@ -1,0 +1,66 @@
+[
+  {
+    "id": 1,
+    "nome": "Gateway Pagamentos",
+    "enderecoIp": "192.168.1.10",
+    "ativo": true,
+    "contextPath": "/pagamentos",
+    "gitlabId": 101,
+    "tags": ["pagamento", "producao"],
+    "porta": "8080",
+    "tentativasRetentativa": 3,
+    "host": "gw-pag.internal",
+    "descricao": "Gateway para processamento de pagamentos",
+    "urlMetricas": "http://metrics:9090",
+    "urlExterna": "https://pag.empresa.com",
+    "urlInterna": "http://pag.internal:8080",
+    "rateLimit": 1000,
+    "backendIds": [1, 2],
+    "plugin": "kong",
+    "configuracao": {
+      "endpoint": "https://kong-admin.empresa.com",
+      "environment": "production"
+    }
+  },
+  {
+    "id": 2,
+    "nome": "Gateway Cadastro",
+    "enderecoIp": "192.168.1.20",
+    "ativo": true,
+    "contextPath": "/cadastro",
+    "gitlabId": 102,
+    "tags": ["cadastro", "hml"],
+    "porta": "8081",
+    "tentativasRetentativa": 2,
+    "host": "gw-cad.internal",
+    "descricao": "Gateway de cadastro de clientes",
+    "urlMetricas": "",
+    "urlExterna": "",
+    "urlInterna": "",
+    "rateLimit": 500,
+    "backendIds": [3],
+    "plugin": "3scale",
+    "configuracao": {
+      "adminPortal": "https://cadastro-admin.3scale.empresa.com",
+      "deployment": "self-managed"
+    }
+  },
+  {
+    "id": 3,
+    "nome": "Gateway Relatorios",
+    "enderecoIp": "192.168.1.30",
+    "ativo": false,
+    "contextPath": "/relatorios",
+    "gitlabId": 103,
+    "tags": ["relatorio", "hml"],
+    "porta": "8082",
+    "tentativasRetentativa": 5,
+    "host": "gw-rel.internal",
+    "descricao": "Gateway de relatórios gerenciais",
+    "urlMetricas": "",
+    "urlExterna": "",
+    "urlInterna": "",
+    "rateLimit": 200,
+    "backendIds": []
+  }
+]

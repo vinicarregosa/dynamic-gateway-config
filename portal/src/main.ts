@@ -1,3 +1,5 @@
+import { aguardarElemento } from './aguardar-elemento';
+
 interface Microfrontend {
   tag: string;
   title: string;
@@ -25,8 +27,10 @@ function carregarScript(entry: Microfrontend): Promise<void> {
     const script = document.createElement('script');
     script.type = 'module';
     script.src = entry.url;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error(`Falha ao carregar ${entry.url}`));
+    // onload só diz que o script rodou; a tag pode ainda não estar registrada (ou nunca ser,
+    // se o módulo falhar ao ler o config.json). Por isso espera a tag, com limite de tempo.
+    script.onload = () => aguardarElemento(entry.tag).then(resolve, reject);
+    script.onerror = () => reject(new Error(`não foi possível baixar ${entry.url}`));
     document.head.appendChild(script);
   });
 }
@@ -39,8 +43,13 @@ async function abrirMicrofrontend(entry: Microfrontend, button: HTMLButtonElemen
 
   try {
     await carregarScript(entry);
-  } catch {
-    mostrarMensagem(`Não foi possível carregar "${entry.title}".`);
+  } catch (erro) {
+    console.error(`[portal] Falha ao carregar "${entry.title}"`, erro);
+    // Se o usuário já abriu outro micro-frontend enquanto este esperava, não apaga a tela dele.
+    if (button.getAttribute('aria-current') === 'true') {
+      const motivo = erro instanceof Error ? erro.message : 'erro desconhecido';
+      mostrarMensagem(`Não foi possível carregar "${entry.title}": ${motivo}. Veja o console.`);
+    }
   }
 }
 

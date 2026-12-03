@@ -1,0 +1,88 @@
+<section class="gateway-list">
+  <header class="gateway-list__header">
+    <h2 class="gateway-list__title" tabindex="-1" appFocoNoTitulo>Gateways</h2>
+    <button mat-flat-button type="button" (click)="novo.emit()">Novo gateway</button>
+  </header>
+
+  @if (erroDeAcao(); as mensagem) {
+    <p class="gateway-list__message gateway-list__message--error" role="alert">{{ mensagem }}</p>
+  }
+
+  @switch (estado()) {
+    @case ('carregando') {
+      <mat-progress-bar mode="indeterminate" aria-label="Carregando gateways" />
+    }
+    @case ('erro') {
+      <p class="gateway-list__message gateway-list__message--error" role="alert">
+        Não foi possível carregar os gateways.
+      </p>
+      <button mat-button type="button" (click)="carregar()">Tentar de novo</button>
+    }
+    @case ('pronto') {
+      @if (gateways().length === 0) {
+        <p class="gateway-list__message">Nenhum gateway cadastrado.</p>
+      } @else {
+        <table class="gateway-list__table">
+          <thead>
+            <tr>
+              <th scope="col">Nome</th>
+              <th scope="col">Provedor</th>
+              <th scope="col">Host:porta</th>
+              <th scope="col">Situação</th>
+              <th scope="col">Backends</th>
+              <th scope="col">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (gateway of gateways(); track gateway.id) {
+              <tr>
+                <td>{{ gateway.nome }}</td>
+                <td>{{ gateway.plugin ?? '—' }}</td>
+                <td>{{ endereco(gateway) }}</td>
+                <td>{{ gateway.ativo ? 'Ativo' : 'Inativo' }}</td>
+                <td>{{ gateway.backends?.length ?? 0 }}</td>
+                <td class="gateway-list__actions">
+                  <button
+                    mat-button
+                    type="button"
+                    [attr.aria-label]="'Detalhes de ' + gateway.nome"
+                    (click)="detalhes.emit(gateway.id)"
+                  >
+                    Detalhes
+                  </button>
+                  <button
+                    mat-button
+                    type="button"
+                    [attr.aria-label]="'Editar ' + gateway.nome"
+                    [disabled]="idsOcupados().includes(gateway.id)"
+                    (click)="editar.emit(gateway.id)"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    mat-button
+                    type="button"
+                    [attr.aria-label]="(gateway.ativo ? 'Desativar ' : 'Ativar ') + gateway.nome"
+                    [disabled]="idsOcupados().includes(gateway.id)"
+                    (click)="alternarAtivo(gateway)"
+                  >
+                    {{ gateway.ativo ? 'Desativar' : 'Ativar' }}
+                  </button>
+                  <button
+                    mat-button
+                    type="button"
+                    [attr.aria-label]="'Excluir ' + gateway.nome"
+                    [disabled]="idsOcupados().includes(gateway.id)"
+                    (click)="excluir(gateway)"
+                  >
+                    Excluir
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    }
+  }
+</section>
