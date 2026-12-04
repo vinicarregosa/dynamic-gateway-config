@@ -114,8 +114,6 @@
         <mat-checkbox class="gateway-form__wide" formControlName="ativo">Ativo</mat-checkbox>
       </form>
 
-      <!-- O DynamicConfig fica fora do <form> acima: ele tem o próprio <form> e formulários
-           aninhados não são válidos em HTML. -->
       @if (modoEdicao()) {
         @if (gateway(); as gatewayCarregado) {
           @if (gatewayCarregado.plugin; as plugin) {
@@ -125,15 +123,13 @@
                 salvar os demais dados; a configuração do provedor não será alterada.
               </p>
             }
-            <!-- Trocar de provedor na edição está fora de escopo (ADR-GW-03): fica bloqueado. -->
+
             <app-dynamic-config
               [pluginInicial]="plugin"
               [valoresIniciais]="gatewayCarregado.configuracao ?? {}"
               [bloqueado]="true"
             />
           } @else {
-            <!-- O mock recusa (400) atribuir plugin a um gateway que não tinha, então na edição
-                 não oferecemos a escolha de provedor. -->
             <p class="gateway-form__message">Este gateway não tem provedor configurado.</p>
           }
         }

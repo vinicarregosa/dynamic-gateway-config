@@ -202,7 +202,6 @@ describe('BackendService', () => {
     it('sem ref, ele não vai na URL', () => {
       service.executarPipeline(2).subscribe();
 
-      // A string exata inclui os parâmetros: um "?ref=" sobrando faria este teste falhar.
       const request = httpTesting.expectOne(`${apiUrl}/v1/backends/2/runpipe`);
       expect(request.request.method).toBe('POST');
       expect(request.request.params.keys()).toEqual([]);
@@ -240,7 +239,6 @@ describe('BackendService', () => {
       const request = httpTesting.expectOne(`${apiUrl}/v1/backends/1/versao`);
       expect(request.request.method).toBe('GET');
       expect(request.request.responseType).toBe('text');
-      // Texto puro: se o serviço tentasse ler JSON, "1.0.0" quebraria.
       request.flush('1.0.0');
 
       expect(result).toBe('1.0.0');

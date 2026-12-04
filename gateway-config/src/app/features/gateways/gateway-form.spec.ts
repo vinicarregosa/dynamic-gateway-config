@@ -79,11 +79,8 @@ describe('GatewayForm', () => {
       .join(' | ');
   const controles = () => fixture.componentInstance.form.controls;
 
-  // O DynamicConfig liga o nome do campo por binding, então não há atributo `formcontrolname`:
-  // o campo `endpoint` é o primeiro input dentro dele.
   const campoEndpoint = () => element.querySelector<HTMLInputElement>('app-dynamic-config input')!;
 
-  // Digita no campo e sai dele (blur), como o usuário faz.
   function digitar(campo: string, valor: string): void {
     const input = element.querySelector<HTMLInputElement>(`input[formcontrolname="${campo}"]`)!;
     input.value = valor;
@@ -98,7 +95,6 @@ describe('GatewayForm', () => {
     await fixture.whenStable();
   }
 
-  // `provedores` diz como responde a lista de provedores (só pedida se o gateway tem plugin).
   async function abrirEdicao(
     gateway: GatewayResponseDTO,
     provedores: 'ok' | 'erro' = 'ok',
@@ -126,7 +122,6 @@ describe('GatewayForm', () => {
     await fixture.whenStable();
   }
 
-  // Só nome e context path são obrigatórios no formulário (backendIds pode ficar vazio).
   function preencherObrigatorios(): void {
     digitar('nome', 'Gateway Novo');
     digitar('contextPath', '/novo');

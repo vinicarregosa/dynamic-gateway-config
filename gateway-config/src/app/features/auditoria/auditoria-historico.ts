@@ -5,9 +5,6 @@ import { AuditoriaItem } from '../auditoria.model';
 import { AuditoriaService } from '../auditoria.service';
 import { Carga } from '../carga';
 
-// Histórico de auditoria de um gateway ou de um backend. As telas de detalhe só criam este
-// componente depois que o usuário clica em "Ver histórico" (@defer on interaction):
-// por isso ele busca os dados assim que nasce.
 @Component({
   selector: 'app-auditoria-historico',
   imports: [MatButtonModule],

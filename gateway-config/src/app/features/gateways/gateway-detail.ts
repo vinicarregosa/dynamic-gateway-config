@@ -15,8 +15,6 @@ import {
 } from './gateway.model';
 import { GatewayService } from './gateway.service';
 
-// Tela de detalhe de um gateway: os dados e vários indicadores, cada um com a sua Carga
-// (estado e valor próprios). Um indicador que falha não derruba os outros.
 @Component({
   selector: 'app-gateway-detail',
   imports: [AuditoriaHistorico, FocoNoTitulo, Indicador, MatButtonModule],
@@ -51,7 +49,6 @@ export class GatewayDetail implements OnInit {
     this.destroyRef,
   );
 
-  // "Consultar status" de um pipeline. Uma ação só: com uma consulta em andamento, as outras esperam.
   protected readonly consulta = new Acao<GitLabPipelineDTO>(this.destroyRef);
 
   ngOnInit(): void {
@@ -62,7 +59,6 @@ export class GatewayDetail implements OnInit {
     this.pipelines.carregar();
   }
 
-  // O endereço vem do rota.ts, o único lugar que conhece o formato dos hashes.
   protected enderecoDoBackend(backendId: number): string {
     return escreverRota({ nome: 'backend-detalhe', id: backendId });
   }
@@ -74,14 +70,11 @@ export class GatewayDetail implements OnInit {
     return gateway.host || gateway.porta || '—';
   }
 
-  // O swagger não tem contador de DEGRADED: o que sobra da soma está em outro estado.
   protected emOutroEstado(status: GatewayHealthStatusDTO): number {
     const contados = (status.totalUp ?? 0) + (status.totalDown ?? 0) + (status.totalUnknown ?? 0);
     return Math.max((status.totalBackends ?? 0) - contados, 0);
   }
 
-  // Cada consulta pode avançar o pipeline no servidor (created, running, success): a linha
-  // da tabela é trocada pelo pipeline que a API devolveu.
   protected consultarPipeline(pipeline: GitLabPipelineDTO): void {
     this.consulta.executar(
       this.gatewayService.statusPipeline(this.id(), pipeline.id),

@@ -7,7 +7,6 @@ import { BackendList } from './backend-list';
 
 const API_URL = 'http://localhost:3001';
 
-// Monta uma página como a API devolve, com os campos de paginação coerentes.
 function pagina(
   content: PageBackendResponseDTO['content'],
   extra: Partial<PageBackendResponseDTO> = {},
@@ -92,7 +91,6 @@ describe('BackendList', () => {
 
     const linhas = element.querySelectorAll('tbody tr');
     expect(linhas.length).toBe(2);
-    // A 6ª coluna é "Ações" (botões); aqui só os dados.
     const celulas = [...linhas[1].querySelectorAll('td')]
       .slice(0, 5)
       .map((td) => td.textContent?.trim());
@@ -246,7 +244,6 @@ describe('BackendList', () => {
 
       rotulo('Excluir Backend 6').click();
       httpTesting.expectOne(`${API_URL}/v1/backends/6`).flush(null);
-      // Sem a volta de página, a lista pediria a página 1 (agora vazia).
       pedidoDePagina(0).flush(pagina([{ id: 1, nome: 'Backend 1' }]));
       await fixture.whenStable();
 

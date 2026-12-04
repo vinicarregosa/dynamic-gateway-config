@@ -30,7 +30,7 @@ describe('App', () => {
   };
 
   const botaoDoMenu = (texto: string) =>
-    [...shadowRoot.querySelectorAll<HTMLButtonElement>('nav button')].find(
+    [...shadowRoot.querySelectorAll<HTMLButtonElement>('nav[aria-label="Principal"] button')].find(
       (b) => b.textContent?.trim() === texto,
     )!;
   const botao = (texto: string) =>
@@ -38,14 +38,11 @@ describe('App', () => {
       b.textContent?.includes(texto),
     )!;
 
-  // O jsdom dispara `hashchange` de forma assíncrona (depois da atribuição). Esta função devolve
-  // uma promessa que termina quando o evento chegar. Só use quando o hash realmente vai mudar.
   const aguardarHashchange = () =>
     new Promise<void>((resolve) =>
       window.addEventListener('hashchange', () => resolve(), { once: true }),
     );
 
-  // Executa uma ação que muda o hash, espera o evento e deixa o Angular terminar de desenhar.
   async function mudarHash(acao: () => void): Promise<void> {
     const mudou = aguardarHashchange();
     acao();
@@ -53,7 +50,6 @@ describe('App', () => {
     await fixture.whenStable();
   }
 
-  // Zera o hash e espera o evento, para o hash de um teste não vazar para o seguinte.
   async function zerarHash(): Promise<void> {
     if (window.location.hash !== '') {
       const mudou = aguardarHashchange();
@@ -62,7 +58,6 @@ describe('App', () => {
     }
   }
 
-  // Abre o módulo já com um hash (deep link) e espera a primeira renderização.
   async function abrir(hash = ''): Promise<void> {
     if (hash !== '') {
       const mudou = aguardarHashchange();
@@ -74,7 +69,18 @@ describe('App', () => {
     shadowRoot = (fixture.nativeElement as HTMLElement).shadowRoot!;
   }
 
-  // Responde ao que o formulário pede ao abrir: backends, provedores e, na edição, o gateway.
+  async function carregarGateways(): Promise<void> {
+    httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+    await fixture.whenStable();
+    for (const gateway of gateways) {
+      httpTesting.expectOne(`${API_URL}/v1/gateways/${gateway.id}/status`).flush({
+        gatewayId: gateway.id,
+        statusAgregado: 'UP',
+      });
+    }
+    await fixture.whenStable();
+  }
+
   async function responderAoFormulario(gateway?: unknown): Promise<void> {
     httpTesting.expectOne((req) => req.url === `${API_URL}/v1/backends`).flush(paginaVazia);
     if (gateway) {
@@ -87,20 +93,17 @@ describe('App', () => {
     await fixture.whenStable();
   }
 
-  // Os pedidos que cada tela de detalhe faz ao abrir (cada indicador pede o seu).
   const pedidosDoDetalhe = {
     gateways: ['', '/status', '/versao', '/endpoints/contagem', '/pipelines'],
     backends: ['', '/status', '/versao', '/db/status', '/apis/contagem', '/statuspipe'],
   };
 
-  // Responde a todos os pedidos de uma tela de detalhe com corpos mínimos.
   async function responderAoDetalhe(tipo: 'gateways' | 'backends', id: number): Promise<void> {
     for (const caminho of pedidosDoDetalhe[tipo]) {
       let corpo: object | string = { id, nome: `Item ${id}` };
       if (caminho === '/pipelines') {
         corpo = [];
       } else if (tipo === 'backends' && caminho === '/versao') {
-        // No backend a versão é texto puro, não JSON.
         corpo = '1.0.0';
       }
       httpTesting.expectOne(`${API_URL}/v1/${tipo}/${id}${caminho}`).flush(corpo);
@@ -132,13 +135,15 @@ describe('App', () => {
 
   it('mostra o título, o menu e a lista de gateways', async () => {
     await abrir();
-    httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+    await carregarGateways();
     await fixture.whenStable();
 
     expect(shadowRoot.querySelectorAll('h1').length).toBe(1);
     expect(shadowRoot.querySelector('h1')?.textContent).toContain('API Center');
     expect(
-      [...shadowRoot.querySelectorAll('nav button')].map((b) => b.textContent?.trim()),
+      [...shadowRoot.querySelectorAll('nav[aria-label="Principal"] button')].map((b) =>
+        b.textContent?.trim(),
+      ),
     ).toEqual(['Gateways', 'Backends']);
     expect(botaoDoMenu('Gateways').getAttribute('aria-current')).toBe('page');
     expect(shadowRoot.querySelector('app-gateway-list')).not.toBeNull();
@@ -147,7 +152,7 @@ describe('App', () => {
 
   it('troca para a lista de backends pelo menu e volta para a de gateways', async () => {
     await abrir();
-    httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+    await carregarGateways();
     await fixture.whenStable();
 
     await mudarHash(() => botaoDoMenu('Backends').click());
@@ -162,7 +167,7 @@ describe('App', () => {
 
     await mudarHash(() => botaoDoMenu('Gateways').click());
     expect(window.location.hash).toBe('#/gateways');
-    httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+    await carregarGateways();
     await fixture.whenStable();
 
     expect(shadowRoot.querySelector('app-gateway-list')).not.toBeNull();
@@ -171,7 +176,7 @@ describe('App', () => {
 
   it('Novo gateway abre o formulário vazio e Cancelar retorna à lista', async () => {
     await abrir();
-    httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+    await carregarGateways();
     await fixture.whenStable();
 
     await mudarHash(() => botao('Novo gateway').click());
@@ -185,7 +190,7 @@ describe('App', () => {
 
     await mudarHash(() => botao('Cancelar').click());
     expect(window.location.hash).toBe('#/gateways');
-    httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+    await carregarGateways();
     await fixture.whenStable();
 
     expect(shadowRoot.querySelector('app-gateway-list')).not.toBeNull();
@@ -194,7 +199,7 @@ describe('App', () => {
 
   it('Editar abre o formulário com os dados do gateway escolhido', async () => {
     await abrir();
-    httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+    await carregarGateways();
     await fixture.whenStable();
 
     await mudarHash(() =>
@@ -215,7 +220,7 @@ describe('App', () => {
 
   it('salvar um gateway novo volta para a lista', async () => {
     await abrir();
-    httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+    await carregarGateways();
     await fixture.whenStable();
 
     await mudarHash(() => botao('Novo gateway').click());
@@ -228,7 +233,7 @@ describe('App', () => {
       httpTesting.expectOne(`${API_URL}/v1/gateways`).flush({ id: 9, nome: 'Novo' });
     });
     expect(window.location.hash).toBe('#/gateways');
-    httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+    await carregarGateways();
     await fixture.whenStable();
 
     expect(shadowRoot.querySelector('app-gateway-list')).not.toBeNull();
@@ -237,7 +242,7 @@ describe('App', () => {
   describe('telas de detalhe e de backend', () => {
     it('Detalhes na lista de gateways abre o detalhe do gateway e o menu continua em Gateways', async () => {
       await abrir();
-      httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+      await carregarGateways();
       await fixture.whenStable();
 
       await mudarHash(() =>
@@ -261,7 +266,7 @@ describe('App', () => {
 
       await mudarHash(() => botao('Voltar').click());
       expect(window.location.hash).toBe('#/gateways');
-      httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+      await carregarGateways();
       await fixture.whenStable();
 
       expect(shadowRoot.querySelector('app-gateway-list')).not.toBeNull();
@@ -431,7 +436,7 @@ describe('App', () => {
     it('ids inválidos nos hashes novos mostram a lista de gateways', async () => {
       for (const hash of ['#/gateways/0', '#/backends/abc', '#/backends/0/editar']) {
         await abrir(hash);
-        httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+        await carregarGateways();
         await fixture.whenStable();
 
         expect(shadowRoot.querySelector('app-gateway-list'), hash).not.toBeNull();
@@ -446,7 +451,6 @@ describe('App', () => {
       await responderAoDetalhe('backends', 3);
 
       await mudarHash(() => (window.location.hash = '#/backends/4'));
-      // Sem o @for com track id, o detalhe seria reaproveitado e não pediria o backend 4.
       await responderAoDetalhe('backends', 4);
 
       expect(shadowRoot.querySelector('app-backend-detail')).not.toBeNull();
@@ -482,7 +486,7 @@ describe('App', () => {
       await responderAoDetalhe('backends', 3);
 
       await mudarHash(() => (window.location.hash = '#/backends/abc'));
-      httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+      await carregarGateways();
       await fixture.whenStable();
 
       expect(shadowRoot.querySelector('app-gateway-list')).not.toBeNull();
@@ -500,7 +504,7 @@ describe('App', () => {
 
     it('trocar de tela pelo menu move o foco para o título da tela nova', async () => {
       await abrir();
-      httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+      await carregarGateways();
       await fixture.whenStable();
       expect(shadowRoot.activeElement).toBeNull();
 
@@ -514,7 +518,7 @@ describe('App', () => {
 
     it('chegar a uma tela que abre com @defer também move o foco para o título', async () => {
       await abrir();
-      httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+      await carregarGateways();
       await fixture.whenStable();
 
       await mudarHash(() =>
@@ -530,13 +534,13 @@ describe('App', () => {
 
     it('o botão voltar do navegador também move o foco para o título', async () => {
       await abrir();
-      httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+      await carregarGateways();
       await fixture.whenStable();
       await mudarHash(() => botao('Novo gateway').click());
       await responderAoFormulario();
 
       await mudarHash(() => window.history.back());
-      httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+      await carregarGateways();
       await fixture.whenStable();
 
       expect(shadowRoot.activeElement).toBe(titulo());
@@ -563,7 +567,6 @@ describe('App', () => {
     it('abrir com #/gateways/2/editar abre o formulário de edição direto, com o id', async () => {
       await abrir('#/gateways/2/editar');
 
-      // Não pediu a lista de gateways: foi direto ao formulário.
       httpTesting.expectNone(`${API_URL}/v1/gateways`);
       await responderAoFormulario({ ...gateways[1], backendIds: [] });
 
@@ -597,7 +600,7 @@ describe('App', () => {
 
     it('hash inválido mostra a lista de gateways e não mexe na URL', async () => {
       await abrir('#/gateways/abc/editar');
-      httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+      await carregarGateways();
       await fixture.whenStable();
 
       expect(shadowRoot.querySelector('app-gateway-list')).not.toBeNull();
@@ -607,7 +610,7 @@ describe('App', () => {
 
     it('id zero no hash mostra a lista de gateways', async () => {
       await abrir('#/gateways/0/editar');
-      httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+      await carregarGateways();
       await fixture.whenStable();
 
       expect(shadowRoot.querySelector('app-gateway-list')).not.toBeNull();
@@ -615,7 +618,7 @@ describe('App', () => {
 
     it('com hash inválido, clicar em Gateways escreve #/gateways', async () => {
       await abrir('#/qualquer-coisa');
-      httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+      await carregarGateways();
       await fixture.whenStable();
 
       await mudarHash(() => botaoDoMenu('Gateways').click());
@@ -625,7 +628,7 @@ describe('App', () => {
 
     it('clicar na tela em que já está (mesmo hash, sem evento) mantém a tela', async () => {
       await abrir('#/gateways');
-      httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+      await carregarGateways();
       await fixture.whenStable();
 
       botaoDoMenu('Gateways').click();
@@ -638,7 +641,7 @@ describe('App', () => {
 
     it('mudar o hash (hashchange) troca a tela', async () => {
       await abrir();
-      httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+      await carregarGateways();
       await fixture.whenStable();
 
       await mudarHash(() => (window.location.hash = '#/backends'));
@@ -650,10 +653,9 @@ describe('App', () => {
 
     it('um evento hashchange disparado à mão relê o hash', async () => {
       await abrir();
-      httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+      await carregarGateways();
       await fixture.whenStable();
 
-      // replaceState muda o hash sem disparar evento; o evento vem do dispatchEvent.
       window.history.replaceState(null, '', '#/backends');
       window.dispatchEvent(new HashChangeEvent('hashchange'));
       await fixture.whenStable();
@@ -665,7 +667,7 @@ describe('App', () => {
 
     it('o botão voltar do navegador (history.back) volta para a tela anterior', async () => {
       await abrir();
-      httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+      await carregarGateways();
       await fixture.whenStable();
 
       await mudarHash(() => botao('Novo gateway').click());
@@ -673,7 +675,7 @@ describe('App', () => {
       expect(shadowRoot.querySelector('app-gateway-form')).not.toBeNull();
 
       await mudarHash(() => window.history.back());
-      httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+      await carregarGateways();
       await fixture.whenStable();
 
       expect(shadowRoot.querySelector('app-gateway-list')).not.toBeNull();
@@ -707,7 +709,7 @@ describe('App', () => {
 
       await mudarHash(() => botao('Voltar').click());
       expect(window.location.hash).toBe('#/gateways');
-      httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+      await carregarGateways();
       await fixture.whenStable();
 
       expect(shadowRoot.querySelector('app-gateway-list')).not.toBeNull();
@@ -715,7 +717,7 @@ describe('App', () => {
 
     it('depois de destruído, o App não reage mais ao hashchange', async () => {
       await abrir();
-      httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+      await carregarGateways();
       await fixture.whenStable();
       fixture.destroy();
 

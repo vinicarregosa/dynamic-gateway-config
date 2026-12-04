@@ -34,7 +34,6 @@ export class GatewayService {
     return this.http.put<GatewayResponseDTO>(`${this.apiUrl}/v1/gateways/${id}`, gateway);
   }
 
-  // A API responde 200 com corpo vazio, e o HttpClient entrega null nesse caso.
   deletar(id: number): Observable<null> {
     return this.http.delete<null>(`${this.apiUrl}/v1/gateways/${id}`);
   }
@@ -47,7 +46,6 @@ export class GatewayService {
     return this.http.patch<GatewayResponseDTO>(`${this.apiUrl}/v1/gateways/${id}/desativar`, null);
   }
 
-  // Indicadores do gateway (só leitura).
   versao(id: number): Observable<GatewayVersionDTO> {
     return this.http.get<GatewayVersionDTO>(`${this.apiUrl}/v1/gateways/${id}/versao`);
   }
@@ -60,7 +58,6 @@ export class GatewayService {
     return this.http.get<GitLabPipelineDTO[]>(`${this.apiUrl}/v1/gateways/${id}/pipelines`);
   }
 
-  // Sem `pipelineId` a API devolve o pipeline mais recente; por isso ele só vai na URL se existir.
   statusPipeline(id: number, pipelineId?: number): Observable<GitLabPipelineDTO> {
     let params = new HttpParams();
     if (pipelineId !== undefined) {

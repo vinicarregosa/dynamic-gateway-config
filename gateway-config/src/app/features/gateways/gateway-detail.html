@@ -149,7 +149,7 @@
           </tbody>
         </table>
       }
-      <!-- Sempre na tela (mesmo vazio), para o leitor de tela anunciar quando o texto chegar. -->
+
       <p class="gateway-detail__resultado" role="status">
         @if (consulta.resultado(); as p) {
           Pipeline {{ p.id }}: status {{ p.status ?? '—' }}.
@@ -171,8 +171,7 @@
 
   <section class="gateway-detail__auditoria">
     <h3 class="gateway-detail__subtitulo">Auditoria</h3>
-    <!-- O histórico só é baixado e buscado depois do clique (@defer on interaction):
-         o botão do @placeholder é o gatilho. -->
+
     @defer (on interaction) {
       <app-auditoria-historico entidade="gateway" [id]="id()" />
     } @placeholder {

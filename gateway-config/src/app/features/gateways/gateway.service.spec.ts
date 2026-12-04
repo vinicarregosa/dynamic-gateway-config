@@ -187,7 +187,6 @@ describe('GatewayService', () => {
     it('sem pipelineId, ele não vai na URL', () => {
       service.statusPipeline(1).subscribe();
 
-      // A string exata inclui os parâmetros: um "?pipelineId=" sobrando faria este teste falhar.
       const request = httpTesting.expectOne(`${apiUrl}/v1/gateways/1/pipeline/status`);
       expect(request.request.params.keys()).toEqual([]);
       request.flush({ id: 21 });

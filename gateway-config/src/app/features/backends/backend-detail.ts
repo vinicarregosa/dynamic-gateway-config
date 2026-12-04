@@ -20,9 +20,6 @@ import {
 } from './backend.model';
 import { BackendService } from './backend.service';
 
-// Tela de detalhe de um backend: os dados, vários indicadores e as ações (verificar, validar
-// versão, executar pipeline, editar, excluir). Cada indicador tem a sua Carga e cada ação tem a
-// sua Acao; um indicador que falha não derruba os outros.
 @Component({
   selector: 'app-backend-detail',
   imports: [
@@ -42,7 +39,6 @@ export class BackendDetail implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly id = input.required<number>();
-  // Usado ao clicar em Voltar e depois de excluir: nos dois casos o App volta para a lista.
   readonly voltar = output<void>();
   readonly editar = output<number>();
 
@@ -66,8 +62,6 @@ export class BackendDetail implements OnInit {
     () => this.backendService.contagemApis(this.id()),
     this.destroyRef,
   );
-  // Backend sem pipeline: a API responde 404. Isso não é falha do indicador, é "ainda não tem
-  // pipeline" (valor null); outros erros continuam sendo erro.
   protected readonly pipeline = new Carga<GitLabPipelineDTO | null>(
     () =>
       this.backendService
@@ -87,7 +81,6 @@ export class BackendDetail implements OnInit {
   protected readonly execucao = new Acao<GitLabPipelineDTO>(this.destroyRef);
   protected readonly exclusao = new Acao<null>(this.destroyRef);
 
-  // Branch ou tag do "Executar pipeline". A API usa "main" quando o ref não é enviado.
   protected readonly ref = new FormControl('main', { nonNullable: true });
 
   ngOnInit(): void {
@@ -99,7 +92,6 @@ export class BackendDetail implements OnInit {
     this.pipeline.carregar();
   }
 
-  // POST: a API verifica, grava o resultado no backend e devolve o status novo.
   protected verificar(): void {
     this.verificacao.executar(
       this.backendService.verificar(this.id()),
@@ -126,8 +118,6 @@ export class BackendDetail implements OnInit {
     );
   }
 
-  // O confirm fica aqui, e não num componente de diálogo, para manter a POC simples
-  // (o mesmo critério da lista de gateways).
   protected excluir(): void {
     const nome = this.dados.valor()?.nome ?? `#${this.id()}`;
     if (!window.confirm(`Excluir o backend "${nome}"?`)) {

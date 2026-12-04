@@ -36,7 +36,6 @@ import { GatewayService } from './gateway.service';
 
 type Estado = 'carregando' | 'pronto' | 'erro';
 
-// Corpo de erro da API (400): { status, message, timestamp, errors?: [{ campo, mensagem }] }.
 interface ErroDeCampo {
   campo: string;
   mensagem: string;
@@ -45,20 +44,15 @@ interface ErroDaApi {
   message?: string;
   errors?: ErroDeCampo[];
 }
-// O que a tela mostra no bloco de erro: uma mensagem e, se houver, os erros por campo.
 interface ErroNaTela {
   mensagem: string;
   campos: ErroDeCampo[];
 }
 
-// Restrições copiadas do swagger (GatewayCreateDTO).
 const REGEX_IP = /^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(\.|$)){4}$/;
 const INTEIRO = /^-?\d+$/;
 const TAMANHO_MAXIMO_DA_TAG = 100;
 
-// As tags são digitadas em um campo de texto, separadas por vírgula (ex.: "pagamento, producao").
-// Um campo de texto simples basta para a POC e evita um componente de chips;
-// o swagger só exige uma lista de textos com até 100 caracteres cada.
 function separarTags(texto: string): string[] {
   return texto
     .split(',')
@@ -76,13 +70,9 @@ function criarFormulario() {
     new FormControl('', { nonNullable: true, validators: validadores });
 
   return new FormGroup({
-    // No swagger só nome, contextPath e backendIds são obrigatórios (no POST). O backendIds é
-    // obrigatório como campo (sempre enviado, mesmo `[]`), não como lista com itens: por isso só
-    // nome e contextPath são exigidos no formulário, também na edição.
     nome: texto(Validators.required, Validators.maxLength(100)),
     enderecoIp: texto(Validators.pattern(REGEX_IP)),
     contextPath: texto(Validators.required, Validators.maxLength(150)),
-    // Exatamente 4 caracteres. Vazio passa: os validadores do Angular ignoram valor vazio.
     porta: texto(Validators.minLength(4), Validators.maxLength(4)),
     host: texto(Validators.maxLength(150)),
     descricao: texto(Validators.maxLength(255)),
@@ -129,16 +119,11 @@ export class GatewayForm implements OnInit {
   private readonly backendService = inject(BackendService);
   private readonly destroyRef = inject(DestroyRef);
 
-  // null = gateway novo; um número = edição do gateway com esse id.
   readonly id = input<number | null>(null);
-  // Um só aviso ao pai, usado ao salvar e ao cancelar: nos dois casos o App só precisa
-  // voltar para a lista. Se um dia o pai tiver que reagir ao salvamento, vira `salvo` separado.
   readonly voltar = output<void>();
 
-  // Público para os testes lerem os valores e a validade.
   readonly form = criarFormulario();
 
-  // O pai lê o provedor escolhido direto do DynamicConfig, só na hora de salvar (sem eventos).
   protected readonly dynamicConfig = viewChild(DynamicConfig);
 
   protected readonly modoEdicao = computed(() => this.id() !== null);
@@ -154,7 +139,6 @@ export class GatewayForm implements OnInit {
     this.carregarGateway();
   }
 
-  // Lista só a primeira página (até 100 backends): basta para a POC.
   private carregarBackends(): void {
     this.backendService
       .listar({ page: 0, size: 100 })
@@ -186,7 +170,6 @@ export class GatewayForm implements OnInit {
       });
   }
 
-  // O swagger não marca nada como obrigatório na resposta: o que faltar vira o valor vazio.
   private preencher(gateway: GatewayResponseDTO): void {
     this.form.setValue({
       nome: gateway.nome,
@@ -203,7 +186,6 @@ export class GatewayForm implements OnInit {
       rateLimit: gateway.rateLimit ?? null,
       ativo: gateway.ativo ?? false,
       tags: (gateway.tags ?? []).join(', '),
-      // A API real só devolve `backends` (objetos); o mock devolve também `backendIds`.
       backendIds: gateway.backendIds ?? gateway.backends?.map(({ id }) => id) ?? [],
     });
   }
@@ -235,7 +217,6 @@ export class GatewayForm implements OnInit {
 
     this.enviando.set(true);
     pedido.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      // No sucesso o botão continua desabilitado: o pai troca de tela logo em seguida.
       next: () => this.voltar.emit(),
       error: (falha: unknown) => {
         this.erro.set(this.descreverFalha(falha));
@@ -244,11 +225,6 @@ export class GatewayForm implements OnInit {
     });
   }
 
-  // Lê o provedor escolhido no DynamicConfig. Devolve:
-  // - {} quando não há provedor a enviar (gateway novo sem provedor, gateway sem provedor, ou
-  //   provedor indisponível na edição: sem `plugin` no PUT, o mock mantém o que já estava guardado);
-  // - { plugin, configuracao } quando há provedor com os campos prontos;
-  // - null quando não dá para enviar ainda (já avisou o usuário).
   private lerProvedor(): { plugin?: string; configuracao?: Record<string, string> } | null {
     const config = this.dynamicConfig();
     const plugin = config?.selectedPlugin();
@@ -274,7 +250,6 @@ export class GatewayForm implements OnInit {
     return { plugin: plugin.id, configuracao: config.form().getRawValue() };
   }
 
-  // Monta o corpo do POST/PUT. Opcional vazio não vai no corpo (o JSON ignora `undefined`).
   private montarDados(provedor: {
     plugin?: string;
     configuracao?: Record<string, string>;
@@ -287,7 +262,6 @@ export class GatewayForm implements OnInit {
       backendIds: valores.backendIds,
       ativo: valores.ativo,
       tags: separarTags(valores.tags),
-      // O contrato não aceita IP nem porta vazios: se estiverem vazios, não são enviados.
       enderecoIp: valores.enderecoIp || undefined,
       porta: valores.porta || undefined,
       host: this.textoOpcional(valores.host),
@@ -302,7 +276,6 @@ export class GatewayForm implements OnInit {
     };
   }
 
-  // Texto vazio: na criação não é enviado; na edição vai vazio, para o usuário poder apagar o valor.
   private textoOpcional(valor: string): string | undefined {
     return valor === '' && !this.modoEdicao() ? undefined : valor;
   }
@@ -318,7 +291,6 @@ export class GatewayForm implements OnInit {
     return { mensagem: 'Não foi possível salvar o gateway. Tente de novo.', campos: [] };
   }
 
-  // Mensagem em português para o primeiro erro de validação do campo.
   protected mensagemDe(campo: Campo): string {
     const erros = this.form.controls[campo].errors;
     if (!erros) {

@@ -23,12 +23,10 @@ export class BackendList {
   private readonly backendService = inject(BackendService);
   private readonly pedidosDePagina = new Subject<number>();
 
-  // O pai (App) decide para qual tela ir; a lista só avisa o que o usuário pediu.
   readonly novo = output<void>();
   readonly detalhes = output<number>();
   readonly editar = output<number>();
 
-  // Excluir um backend. Com uma exclusão em andamento, os botões das linhas ficam desabilitados.
   protected readonly exclusao = new Acao<null>(inject(DestroyRef));
 
   protected readonly page = signal(0);
@@ -36,7 +34,6 @@ export class BackendList {
   protected readonly estado = signal<Estado>('carregando');
 
   constructor() {
-    // switchMap descarta a resposta de uma página antiga se o usuário pedir outra antes dela chegar.
     this.pedidosDePagina
       .pipe(
         tap(() => this.estado.set('carregando')),
@@ -67,8 +64,6 @@ export class BackendList {
     this.pedidosDePagina.next(this.page());
   }
 
-  // O confirm fica aqui, e não num componente de diálogo, para manter a POC simples
-  // (o mesmo critério da lista de gateways).
   protected excluir(backend: BackendResponseDTO): void {
     if (!window.confirm(`Excluir o backend "${backend.nome}"?`)) {
       return;
@@ -78,7 +73,6 @@ export class BackendList {
       this.backendService.deletar(backend.id),
       () => 'Não foi possível excluir o backend.',
       () => {
-        // Se era o único item de uma página que não é a primeira, volta uma página.
         const ficouVazia = this.pagina()?.numberOfElements === 1 && this.page() > 0;
         this.irParaPagina(ficouVazia ? this.page() - 1 : this.page());
       },

@@ -35,7 +35,6 @@ import { BackendService } from './backend.service';
 
 type Estado = 'carregando' | 'pronto' | 'erro';
 
-// Corpo de erro da API (400): { status, message, timestamp, errors?: [{ campo, mensagem }] }.
 interface ErroDeCampo {
   campo: string;
   mensagem: string;
@@ -44,7 +43,6 @@ interface ErroDaApi {
   message?: string;
   errors?: ErroDeCampo[];
 }
-// O que a tela mostra no bloco de erro: uma mensagem e, se houver, os erros por campo.
 interface ErroNaTela {
   mensagem: string;
   campos: ErroDeCampo[];
@@ -54,8 +52,6 @@ const INTEIRO = /^-?\d+$/;
 const STATUS: StatusBackend[] = ['UP', 'DOWN', 'DEGRADED', 'UNKNOWN'];
 const AMBIENTES: AmbienteBackend[] = ['DEV', 'HML', 'PRD'];
 
-// `stack` e `techTags` são digitadas em um campo de texto, separadas por vírgula
-// (ex.: "Java, Spring"), como as tags do gateway. O swagger só pede uma lista de textos.
 function separarPorVirgula(texto: string): string[] {
   return texto
     .split(',')
@@ -68,7 +64,6 @@ function criarFormulario() {
     new FormControl('', { nonNullable: true, validators: validadores });
 
   return new FormGroup({
-    // Decisão do dono: na tela só o nome é obrigatório. Os limites de tamanho vêm do swagger.
     nome: texto(Validators.required, Validators.maxLength(100)),
     descricao: texto(Validators.maxLength(255)),
     versao: texto(Validators.maxLength(20)),
@@ -107,12 +102,9 @@ export class BackendForm implements OnInit {
   private readonly backendService = inject(BackendService);
   private readonly destroyRef = inject(DestroyRef);
 
-  // null = backend novo; um número = edição do backend com esse id.
   readonly id = input<number | null>(null);
-  // Um só aviso ao pai, usado ao salvar e ao cancelar: nos dois casos o App volta para a lista.
   readonly voltar = output<void>();
 
-  // Público para os testes lerem os valores e a validade.
   readonly form = criarFormulario();
 
   protected readonly status = STATUS;
@@ -147,7 +139,6 @@ export class BackendForm implements OnInit {
       });
   }
 
-  // O swagger não marca nada como obrigatório na resposta: o que faltar vira o valor vazio.
   private preencher(backend: BackendResponseDTO): void {
     this.form.setValue({
       nome: backend.nome,
@@ -185,8 +176,6 @@ export class BackendForm implements OnInit {
 
     const dados = this.montarDados();
     const id = this.id();
-    // O `gitlabId` é obrigatório na criação (swagger) mas pode ficar vazio na tela. Sem ele a API
-    // responde 400 e a mensagem aparece abaixo, no campo certo; por isso o `as`.
     const pedido =
       id === null
         ? this.backendService.criar(dados as BackendCreateDTO)
@@ -194,7 +183,6 @@ export class BackendForm implements OnInit {
 
     this.enviando.set(true);
     pedido.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      // No sucesso o botão continua desabilitado: o pai troca de tela logo em seguida.
       next: () => this.voltar.emit(),
       error: (falha: unknown) => {
         this.erro.set(this.descreverFalha(falha));
@@ -203,9 +191,6 @@ export class BackendForm implements OnInit {
     });
   }
 
-  // Monta o corpo do POST/PUT. Texto vazio vai como "" (o swagger aceita, e na edição isso
-  // permite apagar o valor). Só o gitlabId vazio não vai: é um número e não existe "número vazio".
-  // `ultimoStatus`, `detalhesErro` e `dataUltimaVerificacao` não são editados aqui (o "verificar" cuida deles).
   private montarDados(): BackendUpdateDTO {
     const valores = this.form.getRawValue();
 
@@ -239,7 +224,6 @@ export class BackendForm implements OnInit {
     return { mensagem: 'Não foi possível salvar o backend. Tente de novo.', campos: [] };
   }
 
-  // Mensagem em português para o primeiro erro de validação do campo.
   protected mensagemDe(campo: Campo): string {
     const erros = this.form.controls[campo].errors;
     if (!erros) {

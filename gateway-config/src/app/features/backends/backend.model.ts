@@ -1,11 +1,6 @@
-// Modelos do backend, fiéis ao swagger do mentor (swagger_gateway.json).
-// Atenção ao nome: o campo é `apiNumero` (português), nunca `apiNumber`.
-
 export type StatusBackend = 'UP' | 'DOWN' | 'DEGRADED' | 'UNKNOWN';
 export type AmbienteBackend = 'DEV' | 'HML' | 'PRD';
 
-// O swagger não marca nenhum campo da resposta como obrigatório.
-// Aqui só `id` e `nome` são obrigatórios; os demais podem faltar.
 export interface BackendResponseDTO {
   id: number;
   nome: string;
@@ -50,11 +45,8 @@ export interface BackendCreateDTO {
   dataUltimaVerificacao?: string;
 }
 
-// Corpo do PUT /v1/backends/{id}: no swagger todos os campos são opcionais.
 export type BackendUpdateDTO = Partial<BackendCreateDTO>;
 
-// Respostas dos indicadores do backend. Nenhum campo é obrigatório no swagger:
-// aqui só o id do backend é obrigatório.
 export interface BackendHealthStatusDTO {
   id: number;
   nome?: string;
@@ -90,8 +82,6 @@ export interface BackendApiCountDTO {
   fonte?: string;
 }
 
-// Página devolvida por GET /v1/backends. Os campos `sort` e `pageable`
-// do swagger não são usados pela tela, então ficam de fora.
 export interface PageBackendResponseDTO {
   content: BackendResponseDTO[];
   totalElements: number;

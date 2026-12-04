@@ -64,7 +64,7 @@
         <dt>Detalhes do erro</dt>
         <dd>{{ s.detalhesErro || '—' }}</dd>
       </dl>
-      <!-- Sempre na tela (mesmo vazio), para o leitor de tela anunciar quando o texto chegar. -->
+
       <p class="backend-detail__resultado" role="status">
         @if (verificacao.resultado(); as r) {
           Verificação concluída: {{ r.ultimoStatus ?? '—' }}.
@@ -174,7 +174,7 @@
     } @else {
       <p class="backend-detail__texto">Este backend ainda não tem pipeline.</p>
     }
-    <!-- Cada consulta pode avançar o pipeline no servidor (created, running, success). -->
+
     <button
       mat-button
       type="button"
@@ -185,8 +185,6 @@
     </button>
   </app-indicador>
 
-  <!-- Fora do indicador de propósito: quando o backend ainda não tem pipeline (ou a consulta
-       falha), é justamente este botão que o usuário precisa. -->
   <section class="backend-detail__executar">
     <h3 class="backend-detail__subtitulo">Executar pipeline</h3>
     <div class="backend-detail__linha">
@@ -215,8 +213,7 @@
 
   <section class="backend-detail__auditoria">
     <h3 class="backend-detail__subtitulo">Auditoria</h3>
-    <!-- O histórico só é baixado e buscado depois do clique (@defer on interaction):
-         o botão do @placeholder é o gatilho. -->
+
     @defer (on interaction) {
       <app-auditoria-historico entidade="backend" [id]="id()" />
     } @placeholder {

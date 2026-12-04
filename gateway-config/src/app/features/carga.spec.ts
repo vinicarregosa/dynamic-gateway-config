@@ -60,7 +60,6 @@ describe('Carga', () => {
     carga.carregar();
     carga.carregar();
     respostas[1].next('novo');
-    // O primeiro pedido responde por último: sem o unsubscribe, ele sobrescreveria o valor novo.
     respostas[0].next('velho');
 
     expect(carga.valor()).toBe('novo');
@@ -117,7 +116,6 @@ describe('Acao', () => {
     const acao = new Acao<string>(destroyRef);
     const primeira = new Subject<string>();
     const assinouSegunda = vi.fn();
-    // Um Observable só começa o pedido quando alguém se inscreve nele.
     const segunda = new Observable<string>(() => assinouSegunda());
 
     acao.executar(primeira, () => 'erro');

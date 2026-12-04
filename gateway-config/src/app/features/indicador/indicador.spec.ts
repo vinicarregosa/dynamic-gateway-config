@@ -3,7 +3,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { Estado, Indicador } from './indicador';
 
-// O Indicador só desenha: um componente de teste faz o papel do pai.
 @Component({
   imports: [Indicador],
   template: `

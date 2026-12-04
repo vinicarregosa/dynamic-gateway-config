@@ -45,7 +45,6 @@ describe('BackendForm', () => {
     [...element.querySelectorAll('[role="alert"]')].map((a) => a.textContent).join(' | ');
   const controles = () => fixture.componentInstance.form.controls;
 
-  // Digita no campo e sai dele (blur), como o usuário faz.
   function digitar(campo: string, valor: string): void {
     const input = element.querySelector<HTMLInputElement>(`input[formcontrolname="${campo}"]`)!;
     input.value = valor;
@@ -168,7 +167,6 @@ describe('BackendForm', () => {
         stack: [],
         techTags: [],
       });
-      // Nem sinal dos campos que o "verificar" cuida.
       expect(Object.keys(pedido.request.body)).not.toContain('ultimoStatus');
       expect(Object.keys(pedido.request.body)).not.toContain('detalhesErro');
       expect(Object.keys(pedido.request.body)).not.toContain('dataUltimaVerificacao');

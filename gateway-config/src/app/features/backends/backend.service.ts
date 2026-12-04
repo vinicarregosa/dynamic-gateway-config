@@ -17,7 +17,6 @@ import {
   StatusBackend,
 } from './backend.model';
 
-// Parâmetros de GET /v1/backends. O que não for informado não vai na URL.
 export interface FiltrosBackend {
   page?: number;
   size?: number;
@@ -61,12 +60,10 @@ export class BackendService {
     return this.http.put<BackendResponseDTO>(`${this.apiUrl}/v1/backends/${id}`, backend);
   }
 
-  // A API responde 200 com corpo vazio, e o HttpClient entrega null nesse caso.
   deletar(id: number): Observable<null> {
     return this.http.delete<null>(`${this.apiUrl}/v1/backends/${id}`);
   }
 
-  // POST: grava o resultado da verificação no backend (por isso não é um GET).
   verificar(id: number): Observable<BackendHealthStatusDTO> {
     return this.http.post<BackendHealthStatusDTO>(
       `${this.apiUrl}/v1/backends/${id}/verificar`,
@@ -74,12 +71,10 @@ export class BackendService {
     );
   }
 
-  // Só lê o último status guardado, sem verificar de novo.
   status(id: number): Observable<BackendHealthStatusDTO> {
     return this.http.get<BackendHealthStatusDTO>(`${this.apiUrl}/v1/backends/${id}/status`);
   }
 
-  // Sem `ref` a API usa "main"; por isso ele só vai na URL se for informado.
   executarPipeline(id: number, ref?: string): Observable<GitLabPipelineDTO> {
     let params = new HttpParams();
     if (ref !== undefined) {
@@ -94,7 +89,6 @@ export class BackendService {
     return this.http.get<GitLabPipelineDTO>(`${this.apiUrl}/v1/backends/${id}/statuspipe`);
   }
 
-  // O swagger define a resposta como `string` pura (texto, não JSON): por isso responseType 'text'.
   versao(id: number): Observable<string> {
     return this.http.get(`${this.apiUrl}/v1/backends/${id}/versao`, { responseType: 'text' });
   }

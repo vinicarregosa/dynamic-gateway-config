@@ -1,7 +1,6 @@
 import { loadConfig } from './config';
 
 describe('loadConfig', () => {
-  // Simula o fetch devolvendo `corpo` como JSON.
   function simularFetch(corpo: unknown, resposta: { ok?: boolean; status?: number } = {}) {
     const fetchSimulado = vi.fn().mockResolvedValue({
       ok: resposta.ok ?? true,

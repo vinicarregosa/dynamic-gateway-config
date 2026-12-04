@@ -47,7 +47,6 @@ describe('BackendDetail', () => {
   };
   const pipeline = { id: 40, status: 'failed', ref: 'main', updatedAt: '2026-12-03T09:00:00Z' };
 
-  // Caminho (depois de /v1/backends/3) -> corpo da resposta. A versão é texto puro.
   const resposta: Record<string, object | string> = {
     '': dados,
     '/status': saude,
@@ -70,8 +69,6 @@ describe('BackendDetail', () => {
     )!;
   const alertas = () => [...element.querySelectorAll('[role="alert"]')];
 
-  // Abre a tela e responde aos 6 pedidos. `falhas` lista os caminhos que respondem 500;
-  // `sobrescrever` troca o corpo de um caminho.
   async function abrir(
     falhas: string[] = [],
     sobrescrever: Record<string, object | string> = {},
@@ -90,7 +87,6 @@ describe('BackendDetail', () => {
   }
 
   beforeEach(async () => {
-    // O compileComponents é preciso porque o template tem um @defer.
     await TestBed.configureTestingModule({
       imports: [BackendDetail],
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -153,7 +149,6 @@ describe('BackendDetail', () => {
     });
 
     it('a versão é pedida com responseType text', () => {
-      // O pedido de /versao foi respondido em abrir(); aqui pedimos de novo e conferimos.
       botaoPorRotulo('Atualizar versão').click();
       const pedido = httpTesting.expectOne(`${BACKEND}/versao`);
       expect(pedido.request.responseType).toBe('text');
@@ -244,7 +239,6 @@ describe('BackendDetail', () => {
       await abrir(['/statuspipe']);
 
       expect(secao('Pipeline').querySelector('[role="alert"]')?.textContent).toContain('Erro');
-      // O executar fica fora do indicador: continua disponível.
       expect(botao('Executar pipeline')).toBeDefined();
     });
   });
@@ -404,7 +398,6 @@ describe('BackendDetail', () => {
 
       const alerta = element.querySelector('.backend-detail__executar [role="alert"]');
       expect(alerta?.textContent).toContain('O ref informado é inválido');
-      // O valor digitado continua no campo.
       expect(campo.value).toBe('');
       expect(secao('Pipeline').textContent).toContain('#40');
     });

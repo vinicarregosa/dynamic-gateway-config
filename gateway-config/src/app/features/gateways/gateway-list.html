@@ -1,7 +1,21 @@
 <section class="gateway-list">
   <header class="gateway-list__header">
-    <h2 class="gateway-list__title" tabindex="-1" appFocoNoTitulo>Gateways</h2>
-    <button mat-flat-button type="button" (click)="novo.emit()">Novo gateway</button>
+    <div>
+      <h2 class="gateway-list__title" tabindex="-1" appFocoNoTitulo>Gateways</h2>
+      <p class="gateway-list__subtitulo">
+        Status dos backends verificado automaticamente
+        @if (horaDaAtualizacao(); as hora) {
+          <span class="gateway-list__atualizado">· atualizado às {{ hora }}</span>
+        }
+        @if (statusAtualizando()) {
+          <span class="gateway-list__atualizando" role="status">atualizando…</span>
+        }
+      </p>
+    </div>
+    <div class="gateway-list__acoes-topo">
+      <button mat-stroked-button type="button" (click)="atualizarStatus()">Atualizar status</button>
+      <button mat-flat-button type="button" (click)="novo.emit()">Novo gateway</button>
+    </div>
   </header>
 
   @if (erroDeAcao(); as mensagem) {
@@ -29,17 +43,46 @@
               <th scope="col">Provedor</th>
               <th scope="col">Host:porta</th>
               <th scope="col">Situação</th>
+              <th scope="col">Status</th>
               <th scope="col">Backends</th>
               <th scope="col">Ações</th>
             </tr>
           </thead>
           <tbody>
-            @for (gateway of gateways(); track gateway.id) {
+            @for (gateway of visiveis(); track gateway.id) {
               <tr>
                 <td>{{ gateway.nome }}</td>
                 <td>{{ gateway.plugin ?? '—' }}</td>
-                <td>{{ endereco(gateway) }}</td>
-                <td>{{ gateway.ativo ? 'Ativo' : 'Inativo' }}</td>
+                <td class="gateway-list__endereco">{{ endereco(gateway) }}</td>
+                <td>
+                  <span
+                    class="gateway-list__situacao"
+                    [class.gateway-list__situacao--ativa]="gateway.ativo"
+                  >
+                    {{ gateway.ativo ? 'Ativo' : 'Inativo' }}
+                  </span>
+                </td>
+                <td>
+                  @if (statusDe(gateway); as status) {
+                    <span
+                      class="gateway-list__status"
+                      [class.gateway-list__status--up]="status === 'UP'"
+                      [class.gateway-list__status--down]="status === 'DOWN'"
+                      [class.gateway-list__status--degraded]="status === 'DEGRADED'"
+                      [class.gateway-list__status--unknown]="status === 'UNKNOWN'"
+                      [attr.aria-label]="'Status dos backends: ' + status"
+                    >
+                      {{ rotuloStatus(status) }}
+                    </span>
+                  } @else {
+                    <span
+                      class="gateway-list__status gateway-list__status--vazio"
+                      aria-label="Status não consultado"
+                    >
+                      —
+                    </span>
+                  }
+                </td>
                 <td>{{ gateway.backends?.length ?? 0 }}</td>
                 <td class="gateway-list__actions">
                   <button
@@ -82,6 +125,33 @@
             }
           </tbody>
         </table>
+
+        <nav class="gateway-list__pager" aria-label="Paginação de gateways">
+          <span class="gateway-list__faixa">{{ faixa() }}</span>
+          <div class="gateway-list__pager-botoes">
+            <button
+              mat-button
+              type="button"
+              aria-label="Página anterior"
+              [disabled]="page() === 0"
+              (click)="irParaPagina(page() - 1)"
+            >
+              Anterior
+            </button>
+            <span class="gateway-list__pagina" aria-live="polite">
+              Página {{ page() + 1 }} de {{ totalPaginas() }}
+            </span>
+            <button
+              mat-button
+              type="button"
+              aria-label="Próxima página"
+              [disabled]="page() >= totalPaginas() - 1"
+              (click)="irParaPagina(page() + 1)"
+            >
+              Próxima
+            </button>
+          </div>
+        </nav>
       }
     }
   }

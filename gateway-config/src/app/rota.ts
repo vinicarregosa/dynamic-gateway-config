@@ -1,6 +1,3 @@
-// A tela atual. O `nome` diz qual é.
-// 'form' é o formulário de gateway (sem `id`, cria um gateway novo; com `id`, edita).
-// 'backend-form' é o formulário de backend, com a mesma regra para o `id`.
 export type Tela =
   | { nome: 'gateways' }
   | { nome: 'gateway-detalhe'; id: number }
@@ -9,23 +6,11 @@ export type Tela =
   | { nome: 'form'; id?: number }
   | { nome: 'backend-form'; id?: number };
 
-// Rotas no hash da URL (a parte depois do #). Duas funções puras, sem tocar na janela:
-//   #/gateways                lista de gateways (também é a tela para qualquer hash desconhecido)
-//   #/gateways/novo           formulário de gateway novo
-//   #/gateways/{id}           detalhe do gateway (id inteiro positivo)
-//   #/gateways/{id}/editar    formulário de edição de gateway
-//   #/backends                lista de backends
-//   #/backends/novo           formulário de backend novo
-//   #/backends/{id}           detalhe do backend
-//   #/backends/{id}/editar    formulário de edição de backend
-// O id é validado por regex: começa em 1-9 (sem zero à esquerda, que não seria o formato canônico)
-// e precisa caber em um inteiro seguro do JavaScript.
 const EDICAO = /^\/gateways\/([1-9]\d*)\/editar$/;
 const DETALHE_GATEWAY = /^\/gateways\/([1-9]\d*)$/;
 const DETALHE_BACKEND = /^\/backends\/([1-9]\d*)$/;
 const EDICAO_BACKEND = /^\/backends\/([1-9]\d*)\/editar$/;
 
-// Devolve o id se o texto casar com a regex e for um inteiro seguro; senão, undefined.
 function lerId(regex: RegExp, caminho: string): number | undefined {
   const achou = regex.exec(caminho);
   if (achou && Number.isSafeInteger(Number(achou[1]))) {
@@ -64,7 +49,6 @@ export function lerRota(hash: string): Tela {
     return { nome: 'backend-form', id: idEdicaoBackend };
   }
 
-  // Vazio, "#/gateways" ou qualquer coisa que não reconhecemos: a lista de gateways.
   return { nome: 'gateways' };
 }
 

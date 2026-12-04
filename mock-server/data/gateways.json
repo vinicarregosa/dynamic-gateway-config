@@ -6,7 +6,10 @@
     "ativo": true,
     "contextPath": "/pagamentos",
     "gitlabId": 101,
-    "tags": ["pagamento", "producao"],
+    "tags": [
+      "pagamento",
+      "producao"
+    ],
     "porta": "8080",
     "tentativasRetentativa": 3,
     "host": "gw-pag.internal",
@@ -15,7 +18,10 @@
     "urlExterna": "https://pag.empresa.com",
     "urlInterna": "http://pag.internal:8080",
     "rateLimit": 1000,
-    "backendIds": [1, 2],
+    "backendIds": [
+      1,
+      2
+    ],
     "plugin": "kong",
     "configuracao": {
       "endpoint": "https://kong-admin.empresa.com",
@@ -29,7 +35,10 @@
     "ativo": true,
     "contextPath": "/cadastro",
     "gitlabId": 102,
-    "tags": ["cadastro", "hml"],
+    "tags": [
+      "cadastro",
+      "hml"
+    ],
     "porta": "8081",
     "tentativasRetentativa": 2,
     "host": "gw-cad.internal",
@@ -38,7 +47,9 @@
     "urlExterna": "",
     "urlInterna": "",
     "rateLimit": 500,
-    "backendIds": [3],
+    "backendIds": [
+      3
+    ],
     "plugin": "3scale",
     "configuracao": {
       "adminPortal": "https://cadastro-admin.3scale.empresa.com",
@@ -52,7 +63,10 @@
     "ativo": false,
     "contextPath": "/relatorios",
     "gitlabId": 103,
-    "tags": ["relatorio", "hml"],
+    "tags": [
+      "relatorio",
+      "hml"
+    ],
     "porta": "8082",
     "tentativasRetentativa": 5,
     "host": "gw-rel.internal",
@@ -62,5 +76,257 @@
     "urlInterna": "",
     "rateLimit": 200,
     "backendIds": []
+  },
+  {
+    "id": 4,
+    "nome": "Gateway Financeiro",
+    "enderecoIp": "192.168.1.50",
+    "ativo": true,
+    "contextPath": "/financeiro",
+    "gitlabId": 104,
+    "tags": [
+      "financeiro",
+      "producao"
+    ],
+    "porta": "8083",
+    "tentativasRetentativa": 3,
+    "host": "gw-fin.internal",
+    "descricao": "Gateway de financeiro",
+    "urlMetricas": "http://metrics:9094",
+    "urlExterna": "https://financeiro.empresa.com",
+    "urlInterna": "http://gw-fin.internal:8083",
+    "rateLimit": 1000,
+    "backendIds": [
+      1
+    ],
+    "plugin": "kong",
+    "configuracao": {
+      "endpoint": "https://gw-fin-admin.empresa.com",
+      "environment": "production"
+    }
+  },
+  {
+    "id": 5,
+    "nome": "Gateway Fiscal",
+    "enderecoIp": "192.168.1.60",
+    "ativo": true,
+    "contextPath": "/fiscal",
+    "gitlabId": 105,
+    "tags": [
+      "fiscal",
+      "producao"
+    ],
+    "porta": "8084",
+    "tentativasRetentativa": 3,
+    "host": "gw-fiscal.internal",
+    "descricao": "Gateway de fiscal",
+    "urlMetricas": "http://metrics:9095",
+    "urlExterna": "https://fiscal.empresa.com",
+    "urlInterna": "http://gw-fiscal.internal:8084",
+    "rateLimit": 800,
+    "backendIds": [
+      2
+    ],
+    "plugin": "3scale",
+    "configuracao": {
+      "adminPortal": "https://gw-fiscal-admin.3scale.empresa.com",
+      "deployment": "self-managed"
+    }
+  },
+  {
+    "id": 6,
+    "nome": "Gateway Protocolo",
+    "enderecoIp": "192.168.1.70",
+    "ativo": false,
+    "contextPath": "/protocolo",
+    "gitlabId": 106,
+    "tags": [
+      "protocolo",
+      "hml"
+    ],
+    "porta": "8085",
+    "tentativasRetentativa": 3,
+    "host": "gw-proto.internal",
+    "descricao": "Gateway de protocolo",
+    "urlMetricas": "http://metrics:9096",
+    "urlExterna": "https://protocolo.empresa.com",
+    "urlInterna": "http://gw-proto.internal:8085",
+    "rateLimit": 300,
+    "backendIds": [
+      3
+    ],
+    "plugin": "kong",
+    "configuracao": {
+      "endpoint": "https://gw-proto-admin.empresa.com",
+      "environment": "development"
+    }
+  },
+  {
+    "id": 7,
+    "nome": "Gateway Notificacoes",
+    "enderecoIp": "192.168.1.80",
+    "ativo": true,
+    "contextPath": "/notificacoes",
+    "gitlabId": 107,
+    "tags": [
+      "notificacoes",
+      "producao"
+    ],
+    "porta": "8086",
+    "tentativasRetentativa": 3,
+    "host": "gw-notif.internal",
+    "descricao": "Gateway de notificacoes",
+    "urlMetricas": "http://metrics:9097",
+    "urlExterna": "https://notificacoes.empresa.com",
+    "urlInterna": "http://gw-notif.internal:8086",
+    "rateLimit": 200,
+    "backendIds": [
+      4
+    ],
+    "plugin": "3scale",
+    "configuracao": {
+      "adminPortal": "https://gw-notif-admin.3scale.empresa.com",
+      "deployment": "self-managed"
+    }
+  },
+  {
+    "id": 8,
+    "nome": "Gateway Auditoria",
+    "enderecoIp": "192.168.1.90",
+    "ativo": true,
+    "contextPath": "/auditoria",
+    "gitlabId": 108,
+    "tags": [
+      "auditoria",
+      "producao"
+    ],
+    "porta": "8087",
+    "tentativasRetentativa": 3,
+    "host": "gw-audit.internal",
+    "descricao": "Gateway de auditoria",
+    "urlMetricas": "http://metrics:9098",
+    "urlExterna": "https://auditoria.empresa.com",
+    "urlInterna": "http://gw-audit.internal:8087",
+    "rateLimit": 150,
+    "backendIds": [
+      5
+    ],
+    "plugin": "kong",
+    "configuracao": {
+      "endpoint": "https://gw-audit-admin.empresa.com",
+      "environment": "production"
+    }
+  },
+  {
+    "id": 9,
+    "nome": "Gateway Integracao",
+    "enderecoIp": "192.168.1.100",
+    "ativo": false,
+    "contextPath": "/integracao",
+    "gitlabId": 109,
+    "tags": [
+      "integracao",
+      "hml"
+    ],
+    "porta": "8088",
+    "tentativasRetentativa": 3,
+    "host": "gw-integ.internal",
+    "descricao": "Gateway de integracao",
+    "urlMetricas": "http://metrics:9099",
+    "urlExterna": "https://integracao.empresa.com",
+    "urlInterna": "http://gw-integ.internal:8088",
+    "rateLimit": 400,
+    "backendIds": [
+      6
+    ],
+    "plugin": "3scale",
+    "configuracao": {
+      "adminPortal": "https://gw-integ-admin.3scale.empresa.com",
+      "deployment": "self-managed"
+    }
+  },
+  {
+    "id": 10,
+    "nome": "Gateway Consulta",
+    "enderecoIp": "192.168.1.110",
+    "ativo": true,
+    "contextPath": "/consulta",
+    "gitlabId": 110,
+    "tags": [
+      "consulta",
+      "producao"
+    ],
+    "porta": "8089",
+    "tentativasRetentativa": 3,
+    "host": "gw-consulta.internal",
+    "descricao": "Gateway de consulta",
+    "urlMetricas": "http://metrics:90910",
+    "urlExterna": "https://consulta.empresa.com",
+    "urlInterna": "http://gw-consulta.internal:8089",
+    "rateLimit": 600,
+    "backendIds": [
+      7
+    ],
+    "plugin": "kong",
+    "configuracao": {
+      "endpoint": "https://gw-consulta-admin.empresa.com",
+      "environment": "production"
+    }
+  },
+  {
+    "id": 11,
+    "nome": "Gateway Arrecadacao",
+    "enderecoIp": "192.168.1.120",
+    "ativo": true,
+    "contextPath": "/arrecadacao",
+    "gitlabId": 111,
+    "tags": [
+      "arrecadacao",
+      "producao"
+    ],
+    "porta": "8090",
+    "tentativasRetentativa": 3,
+    "host": "gw-arrec.internal",
+    "descricao": "Gateway de arrecadacao",
+    "urlMetricas": "http://metrics:90911",
+    "urlExterna": "https://arrecadacao.empresa.com",
+    "urlInterna": "http://gw-arrec.internal:8090",
+    "rateLimit": 900,
+    "backendIds": [
+      8
+    ],
+    "plugin": "3scale",
+    "configuracao": {
+      "adminPortal": "https://gw-arrec-admin.3scale.empresa.com",
+      "deployment": "self-managed"
+    }
+  },
+  {
+    "id": 12,
+    "nome": "Gateway Legado",
+    "enderecoIp": "192.168.1.130",
+    "ativo": false,
+    "contextPath": "/legado",
+    "gitlabId": 112,
+    "tags": [
+      "legado",
+      "hml"
+    ],
+    "porta": "8091",
+    "tentativasRetentativa": 3,
+    "host": "gw-legado.internal",
+    "descricao": "Gateway de legado",
+    "urlMetricas": "http://metrics:90912",
+    "urlExterna": "https://legado.empresa.com",
+    "urlInterna": "http://gw-legado.internal:8091",
+    "rateLimit": 50,
+    "backendIds": [
+      9
+    ],
+    "plugin": "kong",
+    "configuracao": {
+      "endpoint": "https://gw-legado-admin.empresa.com",
+      "environment": "development"
+    }
   }
 ]

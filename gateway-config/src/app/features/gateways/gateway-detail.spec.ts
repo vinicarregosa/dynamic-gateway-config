@@ -54,7 +54,6 @@ describe('GatewayDetail', () => {
   };
   const caminhos = Object.keys(resposta);
 
-  // Cada indicador é uma seção própria: o título (h3) identifica qual.
   const secao = (titulo: string) =>
     [...element.querySelectorAll<HTMLElement>('app-indicador')].find(
       (i) => i.querySelector('h3')?.textContent?.trim() === titulo,
@@ -66,7 +65,6 @@ describe('GatewayDetail', () => {
       b.textContent?.includes(texto),
     )!;
 
-  // Abre a tela e responde aos 5 pedidos; `falhas` lista os caminhos que respondem 500.
   async function abrir(falhas: string[] = []): Promise<void> {
     fixture.componentRef.setInput('id', 1);
     await fixture.whenStable();
@@ -82,7 +80,6 @@ describe('GatewayDetail', () => {
   }
 
   beforeEach(async () => {
-    // O compileComponents é preciso porque o template tem um @defer.
     await TestBed.configureTestingModule({
       imports: [GatewayDetail],
       providers: [provideHttpClient(), provideHttpClientTesting()],

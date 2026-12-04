@@ -2,7 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { GatewayResponseDTO } from './gateway.model';
+import { StatusBackend } from '../backends/backend.model';
+import { GatewayHealthStatusDTO, GatewayResponseDTO } from './gateway.model';
 import { GatewayList } from './gateway-list';
 
 const API_URL = 'http://localhost:3001';
@@ -31,10 +32,36 @@ describe('GatewayList', () => {
   const botao = (rotulo: string) =>
     element.querySelector<HTMLButtonElement>(`button[aria-label="${rotulo}"]`)!;
 
-  async function carregarLista(): Promise<void> {
+  const status = (
+    gatewayId: number,
+    statusAgregado: StatusBackend = 'UP',
+  ): GatewayHealthStatusDTO => ({
+    gatewayId,
+    statusAgregado,
+  });
+
+  async function carregarLista(
+    lista: GatewayResponseDTO[] = gateways,
+    statusPorId: Record<number, StatusBackend> = { 3: 'UNKNOWN' },
+  ): Promise<void> {
     await fixture.whenStable();
-    httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+    httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(lista);
     await fixture.whenStable();
+    responderStatus(
+      lista.slice(0, 10).map((gateway) => gateway.id),
+      (id) => statusPorId[id] ?? 'UP',
+    );
+    await fixture.whenStable();
+  }
+
+  function responderStatus(
+    ids: number[],
+    statusAgregado: StatusBackend | ((id: number) => StatusBackend) = 'UP',
+  ): void {
+    for (const id of ids) {
+      const valor = typeof statusAgregado === 'function' ? statusAgregado(id) : statusAgregado;
+      httpTesting.expectOne(`${API_URL}/v1/gateways/${id}/status`).flush(status(id, valor));
+    }
   }
 
   beforeEach(() => {
@@ -53,15 +80,16 @@ describe('GatewayList', () => {
     vi.restoreAllMocks();
   });
 
-  it('lista os gateways com provedor, host:porta, situação e nº de backends', async () => {
+  it('lista os gateways com provedor, host:porta, situação, status e nº de backends', async () => {
     await carregarLista();
 
     expect(linhas().length).toBe(2);
-    expect(celulas(0).slice(0, 5)).toEqual([
+    expect(celulas(0).slice(0, 6)).toEqual([
       'Gateway Pagamentos',
       'kong',
       'gw-pag.internal:8080',
       'Ativo',
+      'Operacional',
       '2',
     ]);
   });
@@ -69,7 +97,43 @@ describe('GatewayList', () => {
   it('mostra traço sem provedor ou endereço e zero sem backends', async () => {
     await carregarLista();
 
-    expect(celulas(1).slice(0, 5)).toEqual(['Gateway Antigo', '—', '—', 'Inativo', '0']);
+    expect(celulas(1).slice(0, 6)).toEqual([
+      'Gateway Antigo',
+      '—',
+      '—',
+      'Inativo',
+      'Desconhecido',
+      '0',
+    ]);
+  });
+
+  it('mostra o status agregado devolvido pela API e a hora da atualização', async () => {
+    await fixture.whenStable();
+    httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+    await fixture.whenStable();
+    httpTesting.expectOne(`${API_URL}/v1/gateways/1/status`).flush(status(1, 'DOWN'));
+    httpTesting.expectOne(`${API_URL}/v1/gateways/3/status`).flush(status(3, 'DEGRADED'));
+    await fixture.whenStable();
+
+    const rotulos = [...element.querySelectorAll('.gateway-list__status')].map((s) =>
+      s.textContent?.trim(),
+    );
+    expect(rotulos).toEqual(['Indisponível', 'Degradado']);
+    expect(element.textContent).toContain('atualizado às');
+  });
+
+  it('trata falha de um status sem derrubar os demais', async () => {
+    await fixture.whenStable();
+    httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
+    await fixture.whenStable();
+    httpTesting
+      .expectOne(`${API_URL}/v1/gateways/1/status`)
+      .flush(null, { status: 500, statusText: 'Erro interno' });
+    httpTesting.expectOne(`${API_URL}/v1/gateways/3/status`).flush(status(3, 'UP'));
+    await fixture.whenStable();
+
+    expect(celulas(0)[4]).toBe('Desconhecido');
+    expect(celulas(1)[4]).toBe('Operacional');
   });
 
   it('avisa quando não há gateways', async () => {
@@ -95,9 +159,67 @@ describe('GatewayList', () => {
     [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Tentar'))!.click();
     httpTesting.expectOne(`${API_URL}/v1/gateways`).flush(gateways);
     await fixture.whenStable();
+    responderStatus(gateways.map((gateway) => gateway.id));
+    await fixture.whenStable();
 
     expect(element.querySelector('[role="alert"]')).toBeNull();
     expect(linhas().length).toBe(2);
+  });
+
+  describe('paginação', () => {
+    const muitos: GatewayResponseDTO[] = Array.from({ length: 12 }, (_, i) => ({
+      id: i + 1,
+      nome: `Gateway ${i + 1}`,
+      ativo: true,
+      backends: [],
+    }));
+
+    it('mostra 10 por página e consulta o status só dos visíveis', async () => {
+      await carregarLista(muitos);
+
+      expect(linhas().length).toBe(10);
+      expect(element.textContent).toContain('1–10 de 12');
+      expect(element.textContent).toContain('Página 1 de 2');
+      httpTesting.expectNone(`${API_URL}/v1/gateways/11/status`);
+      httpTesting.expectNone(`${API_URL}/v1/gateways/12/status`);
+    });
+
+    it('ao avançar, desenha o restante e busca o status da página nova', async () => {
+      await carregarLista(muitos);
+
+      botao('Próxima página').click();
+      await fixture.whenStable();
+      responderStatus([11, 12]);
+      await fixture.whenStable();
+
+      expect(linhas().length).toBe(2);
+      expect(celulas(0)[0]).toBe('Gateway 11');
+      expect(element.textContent).toContain('11–12 de 12');
+      expect(element.textContent).toContain('Página 2 de 2');
+      expect(botao('Próxima página').disabled).toBe(true);
+      httpTesting.expectNone(`${API_URL}/v1/gateways`);
+    });
+
+    it('desabilita a página anterior na primeira página', async () => {
+      await carregarLista(muitos);
+
+      expect(botao('Página anterior').disabled).toBe(true);
+      expect(botao('Próxima página').disabled).toBe(false);
+    });
+  });
+
+  it('o botão Atualizar status consulta de novo só a página visível', async () => {
+    await carregarLista();
+
+    [...element.querySelectorAll('button')]
+      .find((b) => b.textContent?.includes('Atualizar status'))!
+      .click();
+    await fixture.whenStable();
+    responderStatus([1, 3], 'DOWN');
+    await fixture.whenStable();
+
+    expect(celulas(0)[4]).toBe('Indisponível');
+    httpTesting.expectNone(`${API_URL}/v1/gateways`);
   });
 
   it('avisa o pai ao clicar em Novo gateway e em Editar', async () => {
@@ -164,11 +286,9 @@ describe('GatewayList', () => {
       const pedidoB = httpTesting.expectOne(`${API_URL}/v1/gateways/3/ativar`);
       await fixture.whenStable();
 
-      // As duas linhas ocupadas.
       expect(botao('Editar Gateway Pagamentos').disabled).toBe(true);
       expect(botao('Editar Gateway Antigo').disabled).toBe(true);
 
-      // A termina: só a linha A volta a aceitar cliques.
       pedidoA.flush({ ...gateways[0], ativo: false });
       await fixture.whenStable();
       expect(botao('Ativar Gateway Pagamentos').disabled).toBe(false);
@@ -176,7 +296,6 @@ describe('GatewayList', () => {
       expect(botao('Ativar Gateway Antigo').disabled).toBe(true);
       expect(botao('Excluir Gateway Antigo').disabled).toBe(true);
 
-      // B termina: tudo liberado.
       pedidoB.flush({ ...gateways[1], ativo: true });
       await fixture.whenStable();
       expect(botao('Desativar Gateway Antigo').disabled).toBe(false);

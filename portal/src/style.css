@@ -1,10 +1,15 @@
 :root {
-  --portal-bg: #faf9fd;
+  --portal-bg: #f7f9fc;
   --portal-surface: #ffffff;
-  --portal-text: #1a1b1f;
-  --portal-muted: #44474f;
-  --portal-border: #e3e2e6;
-  --portal-accent: #d7e3f8;
+  --portal-text: #12161f;
+  --portal-muted: #43536a;
+  --portal-border: #c9d6e4;
+
+  --sefaz-azul: #003680;
+  --sefaz-azul-escuro: #28429f;
+  --sefaz-azul-claro: #66cef5;
+  --sefaz-amarelo: #fbc308;
+  --sefaz-verde: #48b565;
 }
 
 body {
@@ -20,12 +25,16 @@ body {
   align-items: center;
   gap: 32px;
   padding: 16px 24px;
-  border-bottom: 1px solid var(--portal-border);
-  background-color: var(--portal-surface);
+  border-bottom: 4px solid var(--sefaz-amarelo);
+  background-color: var(--sefaz-azul);
+  color: #ffffff;
 }
 
 .portal-header__brand {
   font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #ffffff;
 }
 
 .portal-header__nav {
@@ -36,16 +45,21 @@ body {
 .portal-header__nav button {
   padding: 8px 16px;
   border: 0;
-  border-radius: 8px;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
   background: transparent;
-  color: var(--portal-muted);
+  color: rgb(255 255 255 / 78%);
   font: inherit;
   cursor: pointer;
 }
 
+.portal-header__nav button:hover {
+  color: #ffffff;
+}
+
 .portal-header__nav button[aria-current='true'] {
-  background-color: var(--portal-accent);
-  color: var(--portal-text);
+  border-bottom-color: var(--sefaz-amarelo);
+  color: var(--sefaz-amarelo);
 }
 
 .portal-message {
