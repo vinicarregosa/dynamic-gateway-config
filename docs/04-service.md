@@ -1,6 +1,6 @@
 # Service de plugins
 
-Este documento explica a parte do Angular que conversa com a API: `app.config.ts`, `plugin.model.ts`, `plugin.service.ts` e seus testes, todos em `tag-config/src/app/`.
+Este documento explica a parte do Angular que conversa com a API de plugins: `app.config.ts`, `plugin.model.ts`, `plugin.service.ts` e seus testes, todos em `gateway-config/src/app/`. Os services de gateways, de backends e de auditoria seguem o mesmo molde (`HttpClient` e token `API_URL`) e estão em [08-gateways-e-formulario.md](08-gateways-e-formulario.md) e [09-detalhes-e-backends.md](09-detalhes-e-backends.md).
 
 ## Mapa das peças
 
@@ -80,11 +80,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
+import { API_URL } from '../../api-url';
 import { Plugin, PluginAttribute, PluginAttributesResponse } from './plugin.model';
-
-// localhost porque este código roda no navegador, fora da rede Docker.
-// URL fixa basta na POC; um projeto real precisa de configuração por ambiente.
-const API_URL = 'http://localhost:3001';
 
 // O decorator precisa ficar antes da classe, sem ponto e vírgula entre eles.
 // providedIn: 'root' cria uma única instância para a aplicação inteira.
@@ -92,25 +89,42 @@ const API_URL = 'http://localhost:3001';
 export class PluginService {
   // inject pede ao Angular o HttpClient liberado no app.config.ts.
   private readonly http = inject(HttpClient);
+  // O endereço da API vem do token API_URL, preenchido no main.ts com o valor do config.json.
+  private readonly apiUrl = inject(API_URL);
 
   // Observable representa uma resposta futura.
   // A chamada só acontece quando alguém faz subscribe.
   getPlugins(): Observable<Plugin[]> {
     // get<Plugin[]> informa ao TypeScript o formato esperado.
-    return this.http.get<Plugin[]>(`${API_URL}/plugins`);
+    return this.http.get<Plugin[]>(`${this.apiUrl}/plugins`);
   }
 
   getAttributes(pluginId: string): Observable<PluginAttribute[]> {
     return this.http
       // ${...} insere um valor no texto. Só funciona com crases e chaves.
       // encodeURIComponent protege a URL contra caracteres especiais no id.
-      .get<PluginAttributesResponse>(`${API_URL}/plugins/${encodeURIComponent(pluginId)}/attributes`)
+      .get<PluginAttributesResponse>(`${this.apiUrl}/plugins/${encodeURIComponent(pluginId)}/attributes`)
       // pipe encadeia transformações; map converte cada resposta recebida.
       // Entra { attributes: [...] } e sai só a lista.
       .pipe(map((response) => response.attributes));
   }
 }
 ```
+
+### De onde vem o endereço da API
+
+O endereço não fica fixo no código, porque cada ambiente (desenvolvimento, homologação, produção) tem o seu. Ele vem de um **token de injeção**, o `API_URL`, definido em `src/app/api-url.ts`:
+
+```ts
+export const API_URL = new InjectionToken<string>('API_URL', {
+  providedIn: 'root',
+  factory: () => 'http://localhost:3001',
+});
+```
+
+O `factory` é o valor padrão, usado só nos testes. Na aplicação real, o `main.ts` chama o `loadConfig` (`src/app/config.ts`), que lê e valida o arquivo `config.json` (ao lado do `main.js`), e fornece o valor lido para o token. Quem opera o ambiente troca o endereço editando esse arquivo, sem recompilar o Angular. Os detalhes estão no [README do módulo](../gateway-config/README.md).
+
+Nos testes, o `API_URL` pode ser trocado como qualquer outra dependência: `{ provide: API_URL, useValue: '...' }`.
 
 ### Por que usar um service
 
@@ -135,6 +149,7 @@ private readonly http = inject(HttpClient);
 ```text
 provideHttpClient()          ensina a fornecer o HttpClient
 inject(HttpClient)           pede o HttpClient
+inject(API_URL)              pede o endereço da API
 provideHttpClientTesting()   no teste, troca a rede real por uma simulada
 ```
 
@@ -150,7 +165,7 @@ this.http.get<Plugin[]>(url)
 
 `<Plugin[]>` é um **generic**: um tipo passado como parâmetro. Ele é uma promessa feita ao TypeScript, não uma verificação. Se a API devolver outro formato, nada avisa na compilação. O erro aparece mais tarde, ao usar o dado.
 
-Em projetos maiores, é comum validar a resposta em execução ou gerar os tipos a partir do Swagger. Na POC, a interface basta.
+Em projetos maiores, é comum validar a resposta em execução ou gerar os tipos a partir do Swagger. Neste projeto, a interface basta.
 
 ## Onde o erro HTTP aparece
 
@@ -185,7 +200,7 @@ Cada teste segue a mesma ordem:
 4. Confere o resultado que o service devolveu
 ```
 
-Esses testes conferem o service, não o mock. O mock é verificado com `curl`, e a integração real entre os dois é vista no navegador.
+Esses testes conferem o service, não o mock. O mock tem os próprios testes (`node --test`, na pasta `mock-server/`: 288 no total) e é verificado também com `curl`. A integração entre a tela e o mock foi vista no navegador só para o que a lista de [09-detalhes-e-backends.md](09-detalhes-e-backends.md) registra; o restante ainda precisa ser conferido por quem executar a aplicação.
 
 ## Erros encontrados na primeira versão
 

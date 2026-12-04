@@ -1,6 +1,6 @@
 # Portal: a Shell mínima
 
-Este documento explica a pasta `portal/`. "Shell" é o nome do conceito na arquitetura de micro-frontends, e **Portal** é o nome dado a ela nesta POC.
+Este documento explica a pasta `portal/`. "Shell" é o nome do conceito na arquitetura de micro-frontends, e **Portal** é o nome dado a ela neste projeto.
 
 ## Responsabilidade
 
@@ -11,7 +11,7 @@ O Portal é a aplicação que recebe a pessoa e monta a página com os micro-fro
 | Define o cabeçalho e o fundo da página | Regra de negócio |
 | Lê a lista de micro-frontends | Chamar a API de plugins |
 | Cria as tags e baixa os scripts | Conhecer os componentes de cada tela |
-| Mostra um erro se algo não carregar | Importar código de uma equipe |
+| Mostra um erro se algo não carregar, ou se o script não registrar a tag | Importar código de uma equipe |
 | Cuidará do login e do token (ainda não implementado) | Decidir como cada tela é desenhada |
 
 **Regra de ouro:** se uma mudança em uma feature exigir alterar o código do Portal, o acoplamento está errado. O ideal é mudar só a lista.
@@ -21,7 +21,8 @@ O Portal é a aplicação que recebe a pessoa e monta a página com os micro-fro
 | Arquivo | Responsabilidade |
 |---|---|
 | `index.html` | Estrutura fixa: cabeçalho, `#nav` e `#outlet` |
-| `src/main.ts` | Toda a lógica |
+| `src/main.ts` | A lógica do Portal: lista, botões, carregamento do script e mensagens de erro |
+| `src/aguardar-elemento.ts` | `aguardarElemento`: espera a tag ser registrada, com limite de tempo |
 | `src/style.css` | Estilos do Portal |
 | `public/microfrontends.json` | A lista de micro-frontends |
 | `package.json` | Scripts e dependências de desenvolvimento |
@@ -31,7 +32,7 @@ O Portal é a aplicação que recebe a pessoa e monta a página com os micro-fro
 ## Sequência completa
 
 ```text
-Navegador                    Portal (:3000)    tag-config (:4202)   Mock (:3001)
+Navegador                    Portal (:3000)  gateway-config (:4202) Mock (:3001)
    │ GET /                        │                   │                 │
    │─────────────────────────────>│                   │                 │
    │ index.html, main.ts, CSS     │                   │                 │
@@ -39,25 +40,29 @@ Navegador                    Portal (:3000)    tag-config (:4202)   Mock (:3001)
    │ GET /microfrontends.json     │                   │                 │
    │─────────────────────────────>│                   │                 │
    │ iniciar() cria os botões e clica no primeiro     │                 │
-   │ abrirMicrofrontend() cria <tag-config>           │                 │
+   │ abrirMicrofrontend() cria <gateway-config>       │                 │
    │ GET /main.js                                     │                 │
    │─────────────────────────────────────────────────>│                 │
+   │ onload: o Portal passa a esperar a tag (até 5 s) │                 │
+   │ GET /config.json (ao lado do main.js)            │                 │
+   │─────────────────────────────────────────────────>│                 │
    │ customElements.define → upgrade → Angular desenha│                 │
-   │ GET /plugins                                                       │
+   │ whenDefined resolve: o Portal termina a espera   │                 │
+   │ GET /v1/gateways                                                   │
    │───────────────────────────────────────────────────────────────────>│
    │ A tela mostra os gateways                                          │
    │<───────────────────────────────────────────────────────────────────│
 ```
 
-O Portal só participa dos três primeiros passos. Depois, o navegador conversa direto com o micro-frontend e com a API.
+O Portal participa dos passos até o `main.js` e, depois do `onload`, só espera a tag ser registrada. O navegador conversa direto com o micro-frontend (o `config.json`) e com a API.
 
 ## A lista
 
 ```json
 [
   {
-    "tag": "tag-config",
-    "title": "Configuração do Tag",
+    "tag": "gateway-config",
+    "title": "Gateways",
     "url": "http://localhost:4202/main.js"
   }
 ]
@@ -86,6 +91,8 @@ Como o arquivo está em `public/`, o Vite o entrega na raiz: `/microfrontends.js
 ## `src/main.ts` comentado
 
 ```ts
+import { aguardarElemento } from './aguardar-elemento';
+
 // Descreve um item da lista. Interfaces só existem na compilação.
 interface Microfrontend {
   tag: string;
@@ -118,8 +125,10 @@ function carregarScript(entry: Microfrontend): Promise<void> {
     const script = document.createElement('script');
     script.type = 'module';                 // o main.js do Angular é um módulo
     script.src = entry.url;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error(`Falha ao carregar ${entry.url}`));
+    // onload só diz que o script rodou; a tag pode ainda não estar registrada (ou nunca ser,
+    // se o módulo falhar ao ler o config.json). Por isso espera a tag, com limite de tempo.
+    script.onload = () => aguardarElemento(entry.tag).then(resolve, reject);
+    script.onerror = () => reject(new Error(`não foi possível baixar ${entry.url}`));
     document.head.appendChild(script);      // o download começa aqui
   });
 }
@@ -129,14 +138,19 @@ async function abrirMicrofrontend(entry: Microfrontend, button: HTMLButtonElemen
   nav.querySelectorAll('button').forEach((item) => item.removeAttribute('aria-current'));
   button.setAttribute('aria-current', 'true');
 
-  // O nome vem do JSON: o Portal não cita tag-config no código.
+  // O nome vem do JSON: o Portal não cita gateway-config no código.
   // A tag entra vazia e recebe o upgrade quando o script registrar a definição.
   outlet.replaceChildren(document.createElement(entry.tag));
 
   try {
     await carregarScript(entry);
-  } catch {
-    mostrarMensagem(`Não foi possível carregar "${entry.title}".`);
+  } catch (erro) {
+    console.error(`[portal] Falha ao carregar "${entry.title}"`, erro);
+    // Se o usuário já abriu outro micro-frontend enquanto este esperava, não apaga a tela dele.
+    if (button.getAttribute('aria-current') === 'true') {
+      const motivo = erro instanceof Error ? erro.message : 'erro desconhecido';
+      mostrarMensagem(`Não foi possível carregar "${entry.title}": ${motivo}. Veja o console.`);
+    }
   }
 }
 
@@ -170,6 +184,43 @@ async function iniciar(): Promise<void> {
 // void indica que a Promise é ignorada de propósito.
 void iniciar();
 ```
+
+(Alguns comentários foram acrescentados para explicar; o arquivo real tem menos.)
+
+## `src/aguardar-elemento.ts` comentado
+
+O `onload` do `<script>` dispara quando o módulo terminou de **rodar**. Mas o `main.js` do `gateway-config` registra a tag de forma assíncrona: antes, ele busca o `config.json` e inicia o Angular. Checar `customElements.get(tag)` logo no `onload` não basta, e sem checagem nenhuma o `onload` seria um falso "deu certo" quando o `config.json` falha (o módulo roda, escreve um `console.error` e **não registra a tag**).
+
+```ts
+export function aguardarElemento(
+  tag: string,
+  limiteMs = 5000,
+  registro: Pick<CustomElementRegistry, 'whenDefined'> = customElements,
+): Promise<void> {
+  let temporizador: ReturnType<typeof setTimeout> | undefined;
+
+  // Rejeita depois de `limiteMs`.
+  const estouro = new Promise<never>((_, reject) => {
+    temporizador = setTimeout(
+      () => reject(new Error(`o módulo não registrou o elemento <${tag}> em ${limiteMs / 1000} s`)),
+      limiteMs,
+    );
+  });
+  // Resolve quando a tag for registrada.
+  const definido = registro.whenDefined(tag).then(() => undefined);
+
+  // Quem terminar primeiro decide; depois limpa o temporizador para não deixá-lo pendente.
+  return Promise.race([definido, estouro]).finally(() => clearTimeout(temporizador));
+}
+```
+
+| Peça | Função |
+|---|---|
+| `customElements.whenDefined(tag)` | Promise nativa que resolve quando `customElements.define` é chamado para a tag (ou na hora, se já foi) |
+| `setTimeout` | Rejeita a Promise de `estouro` depois de `limiteMs` (5 s por padrão) |
+| `Promise.race` | Devolve o resultado da primeira das duas que terminar |
+| `.finally(() => clearTimeout(...))` | Cancela o temporizador quando a corrida acaba, para ele não ficar pendente |
+| `registro` | Parâmetro que só existe para trocar o `customElements` por um objeto falso em testes. O Portal usa o padrão |
 
 ### Por que a tag entra antes do script
 
@@ -250,12 +301,23 @@ Uma Shell de produção é mais completa. O Portal mantém só o essencial:
 | Falha | Resultado |
 |---|---|
 | Lista não carrega | "Não foi possível carregar a lista de micro-frontends." |
-| `main.js` fora do ar | `Não foi possível carregar "Configuração do Tag".` |
+| `main.js` fora do ar (o `onerror` do script) | `Não foi possível carregar "Gateways": não foi possível baixar http://localhost:4202/main.js. Veja o console.` |
+| `main.js` baixa, mas não registra a tag em 5 s (por exemplo, o `config.json` falhou) | `Não foi possível carregar "Gateways": o módulo não registrou o elemento <gateway-config> em 5 s. Veja o console.` |
 | Mock fora do ar | O Portal segue normal, e a tela mostra o erro dela |
 
-Esse é o isolamento de falhas na prática: com o micro-frontend fora do ar, o cabeçalho do Portal continuou funcionando.
+As mensagens aparecem no `#outlet`, dentro de um `<p role="alert">`, e o `console.error` do Portal registra o erro (`[portal] Falha ao carregar "Gateways"`). No caso do `config.json`, o `console.error` do próprio `main.js` do micro-frontend explica a causa.
 
-**Limite:** a mensagem cobre a falha de **baixar** o script. Se o `main.js` baixar e quebrar depois, o `onload` já terá sido disparado, e a área fica vazia. Tratar isso exigiria um limite de tempo ou um sinal do micro-frontend.
+Esse é o isolamento de falhas na prática: com o micro-frontend fora do ar, o cabeçalho do Portal continua funcionando.
+
+**Isto substitui a antiga tela em branco.** Antes, o `onload` resolvia a Promise na hora, sem conferir se a tag foi registrada. Quando o `config.json` falhava, o `main.js` baixava e rodava, não registrava a tag, e o `#outlet` ficava com a tag vazia, sem nenhuma mensagem do Portal. Agora o Portal confere o registro e avisa.
+
+**A mensagem só aparece se a aba ainda é a atual.** Se a pessoa abre outro micro-frontend enquanto o primeiro espera, o erro do primeiro vai para o console, mas não apaga a tela do segundo (o código confere se o botão ainda tem `aria-current`).
+
+Limites desta checagem, pelo código:
+
+- O limite de **5 s é fixo** (o padrão de `aguardarElemento`; o `main.ts` não o altera). Se o `config.json` ou o início do Angular levarem mais que isso, o Portal mostra o erro mesmo que o módulo registre a tag depois. A mensagem substitui a tag no `#outlet`, então um registro tardio não a traz de volta.
+- A checagem cobre o **registro** da tag. Se o micro-frontend registrar a tag e falhar depois, ao desenhar a tela ou chamar a API, o erro é da tela dele, não do Portal.
+- O Portal **não tem testes automatizados**: só a checagem de tipos (`tsc`) e o build do Vite (`npm run build`). `aguardarElemento` aceita um `registro` falso justamente para ser testável, mas esse teste ainda não existe. A checagem de falha (a mensagem de erro e o limite de 5 s) não foi vista rodando no navegador; as telas do `gateway-config` dentro do Portal, sim, nos itens listados em [09-detalhes-e-backends.md](09-detalhes-e-backends.md).
 
 ## Erros encontrados
 
@@ -264,6 +326,7 @@ Esse é o isolamento de falhas na prática: com o micro-frontend fora do ar, o c
 | `No inputs were found in config file` | `main.ts` na raiz, com `include: ["src"]` | O erro indica onde o TypeScript procurou |
 | `style.scss` no Portal | O Vite exigiria o pacote `sass` | A extensão define qual ferramenta é necessária |
 | `.gitignore` ausente | Sem ele, o `node_modules` iria para o commit | Conferir com `git add -n` antes de um primeiro commit |
+| Tela em branco quando o `config.json` falhava | O `onload` do script resolvia a Promise sem conferir o registro da tag | Esperar o registro (`customElements.whenDefined`) com um limite de tempo |
 | `404` no console | Pedido automático do `favicon.ico` | `<link rel="icon" href="data:,">` resolve |
 | Classes `shell-*` após renomear | Sobrou o nome antigo | Procurar as referências depois de renomear |
 
@@ -273,7 +336,7 @@ Esse é o isolamento de falhas na prática: com o micro-frontend fora do ar, o c
 
 **O Portal é um ponto único de falha?** Sim. Se ele cair, nada abre, por isso precisa ser pequeno e estável.
 
-**Por que o Portal chama `/microfrontends.json`, e não uma API?** Na POC, um arquivo estático basta. Em produção, a lista pode vir de um serviço, e até variar por perfil de usuário.
+**Por que o Portal chama `/microfrontends.json`, e não uma API?** Neste projeto, um arquivo estático basta. Em produção, a lista pode vir de um serviço, e até variar por perfil de usuário.
 
 **Qualquer equipe pode publicar sem falar com a equipe do Portal?** Sim para versões novas, se o endereço não mudar. Uma feature nova precisa de uma entrada na lista.
 
@@ -282,10 +345,12 @@ Esse é o isolamento de falhas na prática: com o micro-frontend fora do ar, o c
 ## Glossário
 
 - **Shell:** aplicação que hospeda os micro-frontends.
-- **Portal:** nome da Shell nesta POC.
+- **Portal:** nome da Shell neste projeto.
 - **Outlet:** área onde o micro-frontend é exibido.
 - **Módulo JavaScript:** arquivo que usa `import` e `export`.
 - **Promise:** valor único que chega no futuro.
+- **`customElements.whenDefined`:** Promise nativa que resolve quando uma tag é registrada.
+- **`Promise.race`:** devolve o resultado da primeira Promise que terminar, de sucesso ou de erro.
 - **XSS:** ataque que injeta código em uma página.
 - **CSP:** regra que limita de onde a página pode carregar recursos.
 - **Build:** geração dos arquivos finais para publicação.

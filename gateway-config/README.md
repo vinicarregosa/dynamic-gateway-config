@@ -1,6 +1,6 @@
 # gateway-config
 
-Micro-frontend Angular do componente Gateway do API Center. Tem a lista e o detalhe de gateways, o formulário de gateway (com campos do provedor desenhados a partir de metadados), a lista, o detalhe (com indicadores, verificar e executar pipeline) e o formulário de backends, e o histórico de auditoria sob demanda. Ele se expõe como o Web Component `<gateway-config>`.
+Micro-frontend Angular do componente Gateway do API Center. Tem a lista de gateways (paginada, com o status dos backends atualizado automaticamente), o detalhe de gateways, o formulário de gateway (com campos do provedor desenhados a partir de metadados), a lista, o detalhe (com indicadores, verificar e executar pipeline) e o formulário de backends, e o histórico de auditoria sob demanda. Ele se expõe como o Web Component `<gateway-config>`.
 
 Gerado com [Angular CLI](https://github.com/angular/angular-cli) 21.
 
@@ -15,9 +15,9 @@ npx ng test --watch=false      # testes unitários, uma execução
 
 A página `http://localhost:4202` mostra a tela sozinha, com a tag `<gateway-config>` em `src/index.html`. Para ver a tela dentro do Portal, consulte o [README da raiz](../README.md). A tela precisa da API: em desenvolvimento, suba o `mock-server/` (`node server.mjs`, porta 3001). Para apontar para outra API que responda o mesmo contrato, mude o `apiUrl` do `config.json` (seção abaixo).
 
-Os detalhes e os formulários (de gateway e de backend) são carregados com `@defer`, cada um em um arquivo separado, e o histórico de auditoria, só depois do clique em "Ver histórico". No último `npm run build`: `main.js` com 31,97 kB e inicial total de 312,88 kB, abaixo do aviso de 500 kB do `angular.json` (sem aviso de budget). Chunks sob demanda: `gateway-form` 79,07 kB, `backend-detail` 13,82 kB, `gateway-detail` 10,91 kB, `backend-form` 10,09 kB e `auditoria-historico` 3,45 kB, mais chunks compartilhados do Material (104,74, 95,25 e 1,75 kB). Antes do `@defer`, o `main.js` tinha 567,4 kB. Ao publicar, o servidor precisa servir também os `chunk-*.js`, da mesma pasta do `main.js`. Detalhes em [docs/06-web-component.md](../docs/06-web-component.md#carregamento-sob-demanda-com-defer).
+Os detalhes e os formulários (de gateway e de backend) são carregados com `@defer`, cada um em um arquivo separado, e o histórico de auditoria, só depois do clique em "Ver histórico". O build separa cada tela em um `chunk` próprio, carregado sob demanda. Ao publicar, o servidor precisa servir também os `chunk-*.js`, da mesma pasta do `main.js`. Detalhes em [docs/06-web-component.md](../docs/06-web-component.md#carregamento-sob-demanda-com-defer).
 
-`npx ng test --watch=false` roda **288 testes em 17 arquivos** (Vitest): os services (plugins, gateways, backends e auditoria), as listas, os detalhes, os formulários, o `DynamicConfig`, o `app-indicador`, as classes `Carga` e `Acao`, o histórico de auditoria, a casca (`App`, com o hash, o deep link e o foco no título), as rotas (`rota.spec.ts`) e o `loadConfig` (`config.spec.ts`, 13 testes). Eles simulam a API; não abrem o navegador nem substituem conferir a tela nele. No Chrome, com Portal, módulo e mock, foi visto o que a lista de [docs/09-detalhes-e-backends.md](../docs/09-detalhes-e-backends.md) registra.
+`npx ng test --watch=false` roda **294 testes em 17 arquivos** (Vitest): os services (plugins, gateways, backends e auditoria), as listas (com paginação e status), os detalhes, os formulários, o `DynamicConfig`, o `app-indicador`, as classes `Carga` e `Acao`, o histórico de auditoria, a casca (`App`, com o hash, o deep link e o foco no título), as rotas (`rota.spec.ts`) e o `loadConfig` (`config.spec.ts`, 13 testes). Eles simulam a API; não abrem o navegador nem substituem conferir a tela nele. No Chrome, com Portal, módulo e mock, foi visto o que a lista de [docs/09-detalhes-e-backends.md](../docs/09-detalhes-e-backends.md) registra.
 
 ## Configuração: `config.json`
 

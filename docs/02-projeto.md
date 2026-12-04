@@ -1,27 +1,27 @@
 # Projeto: execução, criação e uso do Git
 
-Este documento descreve como executar a POC, como o repositório e o Angular foram criados e como voltar a um ponto anterior.
+Este documento descreve como executar o projeto, como o repositório e o Angular foram criados e como voltar a um ponto anterior.
 
 ## Pré-requisitos
 
 - Node.js `^20.19.0`, `^22.12.0` ou `>=24` (exigência do Angular 21).
 - npm.
 
-As dependências de `tag-config/` e `portal/` são instaladas uma vez em cada pasta, com `npm install`. O `mock-server/` não tem dependências.
+As dependências de `gateway-config/` e `portal/` são instaladas uma vez em cada pasta, com `npm install`. O `mock-server/` não tem dependências.
 
 ## Como executar
 
 São três serviços, cada um em um terminal, a partir da raiz do repositório.
 
 ```bash
-# Terminal 1: API simulada, em http://localhost:3001
+# Terminal 1: API simulada (mock), em http://localhost:3001
 cd mock-server
 node server.mjs
 ```
 
 ```bash
 # Terminal 2: micro-frontend, em http://localhost:4202
-cd tag-config
+cd gateway-config
 npm install
 npm start
 ```
@@ -37,12 +37,26 @@ Com os três serviços ativos, a página `http://localhost:3000` mostra o Portal
 
 | Pasta | Comando | Finalidade |
 |---|---|---|
-| `tag-config/` | `npm run build` | Gerar os arquivos finais e encontrar erros de compilação |
-| `tag-config/` | `npx ng test --watch=false` | Executar todos os testes uma vez |
+| `gateway-config/` | `npm run build` | Gerar os arquivos finais e encontrar erros de compilação |
+| `gateway-config/` | `npx ng test --watch=false` | Executar todos os testes uma vez (294 testes em 17 arquivos) |
+| `mock-server/` | `node --test` | Executar os 288 testes: validações, simulação, auditoria e servidor (o servidor sobe como processo filho) |
+| `portal/` | (sem testes) | O Portal não tem testes automatizados; só `npm run build` |
 | `portal/` | `npm run build` | Checar os tipos e gerar os arquivos finais |
 | Qualquer uma | `curl -i http://localhost:3001/plugins` | Testar a API sem o Angular |
 
 A porta 4202 está em `serve.options` do `angular.json`, por isso o servidor de desenvolvimento não precisa de `--port`.
+
+## Estrutura do repositório
+
+```text
+dynamic-gateway-config/
+├── docs/              documentação técnica (este diretório)
+├── gateway-config/    micro-frontend Angular exportado como Web Component (porta 4202)
+├── mock-server/       API simulada em Node.js, sem dependências (porta 3001)
+└── portal/            Shell mínima que carrega os micro-frontends (porta 3000)
+```
+
+O resto deste documento trata do repositório e do `gateway-config/`.
 
 ## Como o repositório foi criado
 
@@ -61,12 +75,14 @@ cd tag-config
 ng add @angular/material --skip-confirmation --defaults
 ```
 
+> **Nota:** o comando acima é histórico. O módulo nasceu com o nome `tag-config` e depois foi renomeado para `gateway-config`, porque ele configura gateways e o nome "Tag" colidia com o módulo do componente Tag.
+
 | Opção | Motivo |
 |---|---|
 | `--style=scss` | A geração do tema do Angular Material usa Sass. Os estilos foram migrados para CSS depois (commit `0dddf52`) |
 | `--ssr=false` | O código roda no navegador, e a Shell só precisa baixar arquivos prontos |
-| `--routing=false` | A POC é uma tela só, e a navegação fica com a Shell |
-| `--skip-git` | O Git fica na raiz da POC; sem isso, haveria outro repositório dentro de `tag-config/` |
+| `--routing=false` | O projeto começou com uma tela só, e a navegação ficava com a Shell. Hoje há mais de uma tela, e a tela vem do hash da URL, lido pelo `App`, ainda sem roteador (veja [01-arquitetura.md](01-arquitetura.md#navegação-pelo-hash-da-url-sem-roteador)) |
+| `--skip-git` | O Git fica na raiz do projeto; sem isso, haveria outro repositório dentro da pasta do micro-frontend |
 | `--ai-config=none` | Não gera arquivos de configuração para ferramentas de IA |
 | `--defaults` | Usa os valores padrão, sem perguntas no terminal |
 
@@ -86,10 +102,15 @@ O `--flat` coloca os arquivos direto na pasta indicada, sem criar outra subpasta
 |---|---|
 | `package.json` | Lista as dependências e os scripts |
 | `angular.json` | Configura build, servidor local e testes |
-| `src/index.html` | Página usada para rodar a tela sozinha, com a tag `<tag-config>` |
-| `src/main.ts` | Ponto de entrada; registra o Web Component |
+| `src/index.html` | Página usada para rodar a tela sozinha, com a tag `<gateway-config>` (`lang="pt-BR"`) |
+| `src/main.ts` | Ponto de entrada; chama o `loadConfig` e registra o Web Component |
 | `src/app/app.config.ts` | Recursos globais, como o `HttpClient` |
-| `src/app/app.ts` e `app.html` | Componente raiz e seu template |
+| `src/app/app.ts` e `app.html` | Componente raiz: menu e tela escolhida pelo hash da URL; detalhes e formulários em `@defer` |
+| `src/app/rota.ts` | `lerRota` e `escreverRota`: hash da URL <-> tela (8 formatos) |
+| `src/app/foco-no-titulo.ts` | Foco no `h2` da tela nova ao trocar de tela pelo hash |
+| `src/app/api-url.ts` | Token `API_URL`, com o endereço da API lido do `config.json` |
+| `src/app/config.ts` | `loadConfig` e `AppConfig`: lê e valida o `config.json` |
+| `public/config.json` | Endereço da API, copiado para o build e lido pelo `loadConfig` |
 | `src/app/app.css` | Tema do Angular Material, declarado em `:host` |
 | `src/styles.css` | Só o `margin: 0` da página |
 
